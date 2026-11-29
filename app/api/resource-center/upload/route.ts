@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { requireSuperAdmin } from '@/lib/auth/tenant';
 import { validateAndUploadRCImage, deleteRCImage, ResourceCenterAssetType } from '@/lib/storage/resource-center';
 import { handleAuthError } from '@/lib/auth/errors';
+
+const cropSchema = z.object({
+  crop_x: z.number().min(-1).max(1).optional(),
+  crop_y: z.number().min(-1).max(1).optional(),
+  crop_scale: z.number().min(0.5).max(5).optional(),
+  crop_rotation: z.number().int().min(0).max(270).optional(),
+}).optional();
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,6 +20,12 @@ export async function POST(req: NextRequest) {
     const assetType = formData.get('asset_type') as ResourceCenterAssetType | null;
     const contentId = formData.get('content_id') as string | null;
     const oldStoragePath = formData.get('old_storage_path') as string | null;
+    const cropData = cropSchema.safeParse(
+      formData.get('crop') ? JSON.parse(formData.get('crop') as string) : undefined
+    );
+    if (!cropData.success) {
+      return NextResponse.json({ error: 'Invalid crop data' }, { status: 400 });
+    }
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });

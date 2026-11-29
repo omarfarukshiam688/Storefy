@@ -9,15 +9,24 @@ export async function listProductImages(productId: string): Promise<ProductImage
   return data.images;
 }
 
+export interface CropData {
+  crop_x: number;
+  crop_y: number;
+  crop_scale: number;
+  crop_rotation: number;
+}
+
 export async function uploadProductImage(
   productId: string,
   file: File,
-  altText?: string
+  altText?: string,
+  crop?: CropData
 ): Promise<ProductImage> {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('productId', productId);
   if (altText) formData.append('altText', altText);
+  if (crop) formData.append('crop', JSON.stringify(crop));
 
   const res = await fetch(API_BASE, { method: 'POST', body: formData });
   if (!res.ok) {

@@ -140,11 +140,6 @@ export function ProductForm({ mode, initialData, initialImages = [], categories,
         }
         router.push(`/dashboard/products/${product.id}`);
       } else if (initialData) {
-        // Upload pending images after updating an existing product
-        const uploadResult = await imageManagerRef.current?.uploadPending(initialData.id);
-        if (uploadResult && uploadResult.failed > 0) {
-          toast.error(`${uploadResult.failed} image(s) failed to upload. You can add them on the product page.`);
-        }
         router.push('/dashboard/products');
       }
     } catch (error) {

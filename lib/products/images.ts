@@ -28,6 +28,10 @@ export async function createProductImageRecord(
     height: number | null;
     original_filename: string;
     is_primary?: boolean;
+    crop_x?: number;
+    crop_y?: number;
+    crop_scale?: number;
+    crop_rotation?: number;
   }
 ): Promise<ProductImage> {
   const supabase = await createClient();

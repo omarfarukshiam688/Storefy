@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getTenantContext } from '@/lib/auth/tenant';
 import { getProduct } from '@/lib/products';
 import { listProductImages, createProductImageRecord, deleteProductImageRecord } from '@/lib/products/images';
@@ -14,6 +15,13 @@ import {
   finalizeStorageReservation,
   releaseStorageReservation,
 } from '@/lib/storage';
+
+const cropSchema = z.object({
+  crop_x: z.number().min(-1).max(1).optional(),
+  crop_y: z.number().min(-1).max(1).optional(),
+  crop_scale: z.number().min(0.5).max(5).optional(),
+  crop_rotation: z.number().int().min(0).max(270).optional(),
+}).optional();
 
 export async function GET(req: NextRequest) {
   try {
@@ -58,6 +66,12 @@ export async function POST(req: NextRequest) {
     const file = formData.get('file');
     const productId = formData.get('productId') as string;
     const altText = formData.get('altText') as string | null;
+    const cropData = cropSchema.safeParse(
+      formData.get('crop') ? JSON.parse(formData.get('crop') as string) : undefined
+    );
+    if (!cropData.success) {
+      return NextResponse.json({ error: 'Invalid crop data' }, { status: 400 });
+    }
 
     if (!file || !(file instanceof File)) {
       return NextResponse.json({ error: 'File is required' }, { status: 400 });
@@ -140,6 +154,10 @@ export async function POST(req: NextRequest) {
         height: detected.height,
         original_filename: sanitizeOriginalFilename(file.name),
         is_primary: images.length === 0, // first image becomes primary
+        crop_x: cropData.data?.crop_x ?? 0,
+        crop_y: cropData.data?.crop_y ?? 0,
+        crop_scale: cropData.data?.crop_scale ?? 1,
+        crop_rotation: cropData.data?.crop_rotation ?? 0,
       });
     } catch {
       const cleanup = await deleteProductImageFile(storagePath);
