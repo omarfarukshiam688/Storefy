@@ -1,4 +1,4 @@
-# Storefy Project Status Audit Report
+﻿# Storefy Project Status Audit Report
 
 **Project:** Storefy — Multi-tenant SaaS e-commerce platform  
 **Stack:** Next.js 16, React 19, TypeScript, Tailwind v4, shadcn/ui + Radix, Supabase (Auth/Storage/PostgreSQL + RLS), pnpm  
@@ -138,62 +138,156 @@ Estimated effort to production readiness: **2–4 weeks** depending on payment g
 
 ## Critical Bugs & Security Risks
 
-### CB-1: Notifications DELETE permission mismatch (CONFIRMED, HIGH)
+### CB-1: Notifications DELETE permission mismatch (CLOSED — PRODUCTION VERIFIED)
 - **File:** `supabase/migrations/034_create_notifications.sql` grants only `select, update` on `public.notifications` to `authenticated`.
 - **File:** `app/api/notifications/[id]/route.ts` performs DELETE.
 - **Impact:** Authenticated users cannot delete notifications — returns 403/500. Breaks notification-center UX.
-- **Fix:** Add `delete` to the grant, or add a restrictive RLS delete policy (owner-only).
+- **Fix applied:** Migration `035_add_delete_permission_notifications.sql` adds `grant delete on public.notifications to authenticated;` and policy `"Users can delete their own notifications"` with `USING (recipient_user_id = auth.uid())`.
+- **Production verification:** Grant and policy confirmed present. Users can now delete only their own notifications. No further action required.
 
-### CB-2: No global middleware (HIGH)
-- **Impact:** Protected dashboard/platform routes render before client-side auth checks; unauthenticated users can reach protected endpoints briefly; no centralized session enforcement.
-- **Fix:** Add `middleware.ts` with `supabase.auth.getUser()` + redirect logic for `/dashboard`, `/platform`, `/s/[slug]/checkout`.
+### CB-2: No global middleware (LOW)
+- **Status:** OPEN (cleanup/review pending).
+- **Next.js version:** 16.3.6 (from `package.json`).
+- **Audit finding:** No confirmed unprotected sensitive routes. All protected routes have server-side authentication/authorization checks running on every request (server components):
+  - Dashboard (`/dashboard/*`): `requireAuthUser()` + `getTenantContext()` in `app/dashboard/layout.tsx`.
+  - Platform (`/platform/*`): `requireSuperAdmin()` in `app/platform/layout.tsx`.
+  - Tenant APIs: route-level `getTenantContext()`, `requireTenantAdmin()`, `requireTenantMembership()`.
+  - Platform APIs: `requireSuperAdmin()` in each handler.
+  - Storefront (`/s/[slug]/*`): intentionally public.
+  - Auth & invitation routes: intentionally public.
+- **Missing global middleware is not an authorization vulnerability** — the per-request server-component checks enforce authorization.
+- **`proxy.ts` analysis:** File exists at project root but exports a function named `proxy` (not `middleware`). Next.js 16 only recognizes `export async function middleware()` from `middleware.ts` (or `.js`) in the project root or `src/`. The current `proxy.ts` is **dead code** — it is never invoked by the framework.
+  - It contains auth redirect logic for `/login`, `/signup`, `/forgot-password`, `/verify-email` (redirects authenticated users to `/dashboard`) and `/admin`, `/platform`, `/dashboard` (redirects unauthenticated to `/login`).
+  - Its `config.matcher` is valid for Next.js 16, but the export name is wrong.
+- **No runtime security testing was completed**; this assessment is based on code inspection only.
+- **Remediation options:**
+  1. Rename `proxy.ts` → `middleware.ts` and export `middleware` (adds defense-in-depth session enforcement).
+  2. Delete `proxy.ts` (cleanup dead code).
+  3. Leave as-is (current per-route checks are sufficient).
+- Does not block production.
 
-### CB-3: Email-confirmation lockout risk (MEDIUM)
-- **File:** `supabase/config.toml: enable_confirmations = false`.
-- **File:** `app/dashboard/layout.tsx` redirects to `/verify-email` when `!user.email_confirmed_at`.
-- **Impact:** With confirmations disabled, `email_confirmed_at` is null for all users → permanent dashboard lockout.
-- **Fix:** Either enable confirmations in config, or remove the `/verify-email` redirect guard.
+### CB-3: Email-confirmation lockout risk (LOW — CLOSED)
+- **Production verification (2026-11-30):**
+  - `auth.users` unconfirmed user count: **0**.
+  - Production "Confirm Email" setting: **OFF**.
+  - Production Custom SMTP: **OFF**.
+  - Normal signup is auto-confirmed when email confirmations are disabled (Supabase `MAILER_AUTOCONFIRM=true` behavior).
+  - No `admin.createUser()` usage exists in the repository.
+  - No user-facing email-change flow exists.
+  - Dashboard email verification guard (`app/dashboard/layout.tsx` lines 21-22) is functioning as intended — only redirects genuinely unconfirmed users (legacy or edge cases).
+- **Lockout conclusion:** The original HIGH/MEDIUM lockout claim was based on an incorrect assumption about Supabase auto-confirmation behavior. No existing unconfirmed users were found. No code or SQL changes are required.
+- **Note on email delivery:** Custom SMTP is OFF. Supabase's default email service may still be in use; actual password-reset email delivery has **not been tested**. This is a separate operational concern, not a CB-3 lockout issue.
 
 ### SR-1: No payment gateway (HIGH — business risk, not security)
-- Checkout records orders with `payment_status: 'pending'` and never captures payment. No webhook, no transaction table, no refund flow. Cannot accept real payments.
+- **Status:** CONFIRMED MISSING
+- **Evidence:** Zero matches for `sslcommerz|stripe|razorpay|bkash|nagad` across the entire codebase.
+- **Checkout implementation:** `app/api/checkout/route.ts` lines 185-186 hardcode `payment_method: 'pending'` and `payment_status: 'pending'`.
+- **No payment infrastructure exists:** No webhook endpoint, no payment callback handler, no transaction/refund table, no gateway configuration in `.env.example` (only Supabase, Resend, Telegram vars).
+- **Impact:** Cannot accept real payments. Orders are created but payment is never captured. Revenue reporting in analytics filters by `payment_status='paid'` which will always be zero.
+- **Required for production:** Integration of a payment gateway (SSLCommerz or alternative) with:
+  1. Payment initiation endpoint (redirect to gateway)
+  2. Webhook/callback handler for payment confirmation
+  3. Success/failure pages
+  4. Transaction records table
+  5. Refund/cancellation flow
 
-### SR-2: `.env` not verified (MEDIUM)
-- `.env.example` exists (Supabase, Resend, Telegram). Production `.env` contents not inspected — must confirm no secrets committed and all vars present.
+### SR-2: Environment / Secrets not verified (MEDIUM)
+- **`.env.example` contents:** 8 variables documented (Supabase URL/anon key, Service role key, Site URL, Email provider/API key/from, Telegram bot token/chat ID).
+- **Required variables for production:**
+  - `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
+  - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon key (public)
+  - `SUPABASE_SERVICE_ROLE_KEY` — Service role key (secret, server-only)
+  - `NEXT_PUBLIC_SITE_URL` — Production site URL (for auth redirects, email links)
+  - `EMAIL_PROVIDER` — `resend` for production
+  - `EMAIL_API_KEY` — Resend API key (secret)
+  - `EMAIL_FROM` — Verified sender address (e.g., `noreply@storefy.com`)
+  - `TELEGRAM_BOT_TOKEN` — Optional, for platform notifications
+  - `TELEGRAM_CHAT_ID` — Optional, for platform notifications
+- **Missing from `.env.example` but likely needed:** Payment gateway credentials (e.g., `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX`).
+- **Verification status:** **NOT VERIFIED** — Production hosting dashboard (Vercel/Netlify/etc.) environment variables must be manually checked. Never assume local `.env` matches Production.
+- **Action required:** Owner must confirm all required variables are set in hosting dashboard with correct Production values. Check for accidentally committed secrets in git history.
 
 ### SR-3: Cart is localStorage-only (LOW)
-- Cart not persisted server-side; lost across devices/browsers. Acceptable for MVP, not for production checkout reliability.
+- **Implementation:** `lib/cart/cart-context.tsx` — cart state stored in `localStorage` under key `storefy-cart-{tenantId}`.
+- **Behavior:** Cart is per-browser, per-device. Not synced to server. Lost when user:
+  - Clears browser data
+  - Switches devices/browsers
+  - Uses incognito/private mode
+- **Security assessment:** No genuine security vulnerability. This is a **product limitation**, not a security risk. No sensitive data exposed; cart contains only product IDs, quantities, prices.
+- **Impact on checkout reliability:** User may lose cart before completing checkout if they switch devices or clear storage. Acceptable for MVP; not acceptable for production checkout reliability.
+- **Recommendation:** Migrate to server-side cart persistence (tied to `customers` table or anonymous session) before or alongside payment gateway integration. Not a blocker for launch if documented as known limitation.
 
 ---
+## Production DELETE Policy Audit (2026-11-30)
 
+### Summary
+Full audit of all tables where `authenticated` has DELETE grant. Inspected RLS policies in repository migrations. **No confirmed cross-tenant DELETE vulnerability found.** All policies enforce tenant boundaries via `is_tenant_member`/`is_tenant_admin`/`is_super_admin`.
+
+### Findings
+
+#### CLOSED: Notifications DELETE
+- **Status:** CLOSED — Production verified.
+- **Grant:** `grant delete on public.notifications to authenticated;`
+- **Policy:** `"Users can delete their own notifications"` — `USING (recipient_user_id = auth.uid())`
+- **Role:** `authenticated`
+- **Command:** `DELETE`
+- **Verification:** Both grant and policy confirmed present in Production. Users can delete only their own notifications.
+
+#### OPEN / BUSINESS DECISION: Categories DELETE
+- **Status:** OPEN — requires business decision.
+- **Table:** `public.categories`
+- **Migration:** `supabase/migrations/014_product_category_rls.sql`
+- **Current policy:** `is_tenant_member(tenant_id)` for DELETE
+- **Effect:** Any tenant member (admin **or staff**) can delete categories within their tenant.
+- **Risk assessment:** This is an **intra-tenant** permission concern only. Categories cannot be deleted across tenants because the policy checks `is_tenant_member(tenant_id)` which verifies membership in the *same* tenant as the category's `tenant_id`. Cross-tenant deletion is prevented by RLS.
+- **Question for Storefy owner:** Are staff members intentionally allowed to delete categories? If not, policy should be tightened to `is_tenant_admin(tenant_id)` (matching the pattern used for products in some contexts, or matching store-assets which uses `is_tenant_admin`).
+
+#### OPEN / BUSINESS DECISION: Product images DELETE
+- **Status:** OPEN — requires business decision.
+- **Table:** `public.product_images`
+- **Migration:** `supabase/migrations/016_product_images_and_storage.sql`
+- **Current policy:** `is_tenant_member(tenant_id)` for DELETE (both database table and Storage bucket `product-images`)
+- **Effect:** Any tenant member (admin **or staff**) can delete product images within their tenant.
+- **Risk assessment:** This is an **intra-tenant** permission concern only. The storage bucket policies also enforce `is_tenant_member(public.storage_tenant_id(name))` which extracts the tenant UUID from the object path. Cross-tenant deletion is prevented.
+- **Question for Storefy owner:** Are staff members intentionally allowed to delete product images? If not, policy should be tightened to `is_tenant_admin(tenant_id)` (matching `store-assets` bucket which uses `is_tenant_admin`).
+
+#### Other tables — NO UNEXPECTED RISK
+All other tables with DELETE grants (`orders`, `order_items`, `products`, `customers`, `reviews`, `tenant_members`, `tenant_invitations`, `super_admins`, `store_assets`, `announcements`, `documentation_*`, `blog_*`, `changelog_*`) enforce tenant-admin or super-admin only. No cross-tenant deletion possible.
+
+---
 ## Production Readiness Assessment
 
 | Area | Status |
 |---|---|
 | Code structure / typing | READY |
-| RLS + multi-tenant isolation | READY (modulo CB-1) |
-| Auth UI + session | READY (modulo CB-2, CB-3) |
+| RLS + multi-tenant isolation | READY (CB-1 closed) |
+| Auth UI + session | READY (CB-2 LOW cleanup only) |
 | Tenant onboarding + plans | READY |
 | Catalog + images + signed URLs | READY |
-| Cart | PARTIAL (client-only) |
-| Checkout / orders | NOT READY (no payment gateway) |
-| Notifications | NOT READY (CB-1 DELETE broken) |
+| Cart | PARTIAL (client-only, known limitation) |
+| Checkout / orders | NOT READY (no payment gateway — SR-1) |
+| Notifications | READY (CB-1 closed) |
 | Rate limiting | READY |
 | Analytics / announcements / team | READY |
-| Global middleware | NOT READY (CB-2) |
+| Global middleware | NOT READY (CB-2 — LOW, cleanup only) |
 | Tests / CI | NOT READY (none found) |
-| Env / secrets | NOT VERIFIED |
+| Env / secrets | NOT VERIFIED (SR-2) |
 
-**Verdict:** NOT production-ready. Blocked by CB-1, CB-2, CB-3, SR-1.
+**Verdict:** NOT production-ready. Blocked by SR-1 (payment gateway). CB-1 is CLOSED. CB-2 and CB-3 are LOW and do not block launch. SR-2 requires manual Production verification. SR-3 is a known product limitation.
 
 ---
 
 ## Next 5 Priorities (in order)
 
-1. **Fix notifications DELETE grant** — Add `delete` privilege / RLS delete policy in a new migration for `public.notifications` (owner-only).
-2. **Add `middleware.ts`** — Centralized session enforcement for `/dashboard`, `/platform`, `/s/[slug]/checkout`; redirect unauthenticated to `/login`.
-3. **Resolve email-confirmation lockout** — Align `config.toml` `enable_confirmations` with dashboard guard; remove `/verify-email` redirect if confirmations stay disabled.
-4. **Integrate payment gateway** — Add SSLCommerz (or target gateway) webhook handler, payment success/failure pages, transaction table; stop hardcoding `payment_status: 'pending'`.
-5. **Add tests + run typecheck/lint** — `pnpm typecheck`, `pnpm lint`, add unit/integration tests for checkout, RLS, notifications.
+1. **Integrate payment gateway** — Add SSLCommerz (or target gateway) webhook handler, payment success/failure pages, transaction table; stop hardcoding `payment_status: 'pending'`. **BLOCKS PRODUCTION.**
+2. **Verify Production environment variables** — Confirm all required vars (Supabase, Resend, Telegram, payment gateway) are set in hosting dashboard with correct values. Check git history for accidentally committed secrets. **BLOCKS PRODUCTION.**
+3. **Decide Categories / Product images DELETE scope** — Confirm whether staff should be allowed to delete categories and product images; tighten RLS to `is_tenant_admin` if not. **Owner decision required.**
+4. **Add tests + run typecheck/lint** — `pnpm typecheck`, `pnpm lint`, add unit/integration tests for checkout, RLS, notifications.
+5. **Optional: Defense-in-depth middleware / `proxy.ts` cleanup** — CB-2 is LOW; decide whether to add a global middleware for centralized session enforcement (rename `proxy.ts` → `middleware.ts` and fix export) or remove the unused `proxy.ts` file.
+
+**Additional (post-launch):**
+- Verify email delivery (password reset) — Custom SMTP is OFF; confirm Supabase default email service delivers password-reset emails or configure production SMTP.
+- Migrate cart to server-side persistence — improve checkout reliability across devices.
 
 ---
 
@@ -201,27 +295,30 @@ Estimated effort to production readiness: **2–4 weeks** depending on payment g
 
 | Phase | Focus | Est. Effort |
 |---|---|---|
-| P0 — Production unblock | CB-1, CB-2, CB-3, SR-2 (env verification) | 1–2 weeks |
-| P1 — Payments | SSLCommerz integration + webhooks + success/failure | 2–3 weeks |
-| P2 — Reliability | Server-persisted cart, tests, CI, monitoring | 2–3 weeks |
-| P3 — Polish | Email confirmation flow, reset-email verification, docs refresh | 1 week |
+| P0 — Production unblock | SR-2 (env verification) + SR-1 (payment gateway) | 2–4 weeks |
+| P1 — Reliability | Server-persisted cart, tests, CI, monitoring | 2–3 weeks |
+| P2 — Polish | Email confirmation flow, reset-email verification, docs refresh, middleware | 1–2 weeks |
 
 ---
 
 ## Decision Questions for the Team
 
 1. **Payment gateway:** Confirm target gateway (SSLCommerz was asked about but is not present). Should we integrate SSLCommerz specifically, or another provider?
-2. **Email confirmation:** Keep `enable_confirmations = false` and remove the `/verify-email` redirect, or enable confirmations and wire up Resend confirmation emails?
-3. **Notifications DELETE:** Grant `delete` to `authenticated` (any authenticated user can delete any notification) or add owner-only RLS delete policy?
-4. **Cart persistence:** Keep localStorage cart, or migrate to server-side cart tied to `customers`/`orders`?
-5. **Tests:** Which test framework should be adopted (Vitest + React Testing Library, Playwright, etc.)?
+2. **Categories / Product images DELETE scope:** Staff can currently delete categories and product images under tenant-member RLS. Should this be restricted to tenant admins only?
+3. **Cart persistence:** Keep localStorage cart, or migrate to server-side cart tied to customers/orders?
+4. **Tests:** Which test framework should be adopted (Vitest + React Testing Library, Playwright, etc.)?
+5. **Email delivery (password reset):** Custom SMTP is OFF; verify Supabase default email service delivers password-reset emails or configure production SMTP.
+6. **Middleware / proxy.ts:** Rename proxy.ts → middleware.ts and export middleware for defense-in-depth, or delete the dead code?
 
 ---
 
 ## Evidence Index (key files inspected)
 
 - `supabase/migrations/034_create_notifications.sql` — notifications schema + grants (missing DELETE)
-- `supabase/migrations/007_tenant_rls.sql` … `031_rate_limit_log_rls.sql` — RLS policies + grants
+- `supabase/migrations/035_add_delete_permission_notifications.sql` — notifications DELETE grant + owner-only RLS policy (applied, Production verified)
+- `supabase/migrations/007_tenant_rls.sql` ... `031_rate_limit_log_rls.sql` — RLS policies + grants
+- `supabase/migrations/014_product_category_rls.sql` — categories DELETE policy (tenant-member)
+- `supabase/migrations/016_product_images_and_storage.sql` — product_images DELETE policy (tenant-member)
 - `supabase/config.toml` — `enable_confirmations = false`
 - `app/api/notifications/[id]/route.ts` — DELETE endpoint (fails RLS)
 - `app/dashboard/layout.tsx` — `/verify-email` redirect guard
@@ -236,3 +333,10 @@ Estimated effort to production readiness: **2–4 weeks** depending on payment g
 - `config/roles.ts` — role hierarchy
 - `.env.example` — env vars (no secrets)
 - `app/api/tenants/create`, `check-slug`, `[tenantId]/settings` — tenant management
+
+
+
+
+
+
+
