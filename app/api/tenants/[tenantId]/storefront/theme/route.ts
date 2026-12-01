@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
 import { requireTenantAdmin } from '@/lib/auth/tenant';
 import { handleAuthError } from '@/lib/auth/errors';
-import { getOrCreateThemeDraft, isKnownTheme, saveThemeDraft } from '@/lib/storefront/theme-config';
+import { getOrCreateThemeDraft, isKnownTheme, saveThemeDraft, getApprovedThemesForPlan, isThemeApprovedForPlan, isTenantInternal, type StorefrontThemeId } from '@/lib/storefront/theme-config';
 import { STOREFRONT_THEMES } from '@/lib/storefront/themes';
 
 const saveRequestSchema = z.object({ config: z.unknown() }).strict();
@@ -16,16 +17,54 @@ export async function GET(
     const { tenantId } = await params;
     await requireTenantAdmin(tenantId);
 
+    const supabase = await createClient();
+    const { data: subscription, error: subError } = await supabase
+      .from('subscriptions')
+      .select('plan_id')
+      .eq('tenant_id', tenantId)
+      .in('status', ['active', 'trialing', 'past_due', 'suspended', 'canceled', 'expired'])
+      .order('current_period_end', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    let planName: string | undefined;
+    if (!subError && subscription && subscription.plan_id) {
+      const { data: plan, error: planError } = await supabase
+        .from('plans')
+        .select('name')
+        .eq('id', subscription.plan_id)
+        .single();
+      if (!planError && plan) {
+        planName = plan.name;
+      }
+    }
+
+    if (!planName) {
+      const { data: tenant, error: tenantError } = await supabase
+        .from('tenants')
+        .select('plan_id, plan:plans!plan_id(*)')
+        .eq('id', tenantId)
+        .single();
+      if (!tenantError && tenant && tenant.plan && tenant.plan.length > 0) {
+        planName = tenant.plan[0].name;
+      }
+    }
+
+    // Internal tenant entitlement: is_internal tenants receive all 8 themes
+    const isInternal = await isTenantInternal(tenantId);
+    const approvedThemes = isInternal
+      ? STOREFRONT_THEMES.map((theme) => theme.id)
+      : planName
+      ? getApprovedThemesForPlan(planName)
+      : ['hearth-table', 'mode-atelier'];
+
     const requestedTheme = new URL(request.url).searchParams.get('theme_id');
     if (requestedTheme && !themeIdSchema.safeParse(requestedTheme).success) {
       return NextResponse.json({ error: 'Unsupported storefront theme' }, { status: 400 });
     }
 
-    const config = await getOrCreateThemeDraft(
-      tenantId,
-      isKnownTheme(requestedTheme) ? requestedTheme : undefined,
-    );
-    return NextResponse.json({ config });
+    const config = await getOrCreateThemeDraft(tenantId, isKnownTheme(requestedTheme) ? requestedTheme : undefined);
+    return NextResponse.json({ config, approvedThemes });
   } catch (error) {
     const authResponse = handleAuthError(error);
     if (authResponse) return authResponse;
@@ -55,6 +94,49 @@ export async function PUT(
     }
 
     const config = await saveThemeDraft(tenantId, parsedBody.data.config);
+
+    // Validate plan entitlement: ensure the theme being saved is approved for the tenant's plan
+    const supabase = await createClient();
+    let planName: string | undefined;
+
+    const { data: subscription, error: subError } = await supabase
+      .from('subscriptions')
+      .select('plan_id')
+      .eq('tenant_id', tenantId)
+      .in('status', ['active', 'trialing', 'past_due', 'suspended', 'canceled', 'expired'])
+      .order('current_period_end', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!subError && subscription && subscription.plan_id) {
+      const { data: plan, error: planError } = await supabase
+        .from('plans')
+        .select('name')
+        .eq('id', subscription.plan_id)
+        .single();
+      if (!planError && plan) {
+        planName = plan.name;
+      }
+    }
+
+    if (!planName) {
+      const { data: tenant, error: tenantError } = await supabase
+        .from('tenants')
+        .select('plan_id, plan:plans!plan_id(*)')
+        .eq('id', tenantId)
+        .single();
+      if (!tenantError && tenant && tenant.plan && tenant.plan.length > 0) {
+        planName = tenant.plan[0].name;
+      }
+    }
+
+    if (planName && !isThemeApprovedForPlan(config.theme_id, planName)) {
+      return NextResponse.json(
+        { error: `Theme ${config.theme_id} is not approved for ${planName} plan. You have access to: ${getApprovedThemesForPlan(planName).join(', ')}` },
+        { status: 403 }
+      );
+    }
+
     return NextResponse.json({ config });
   } catch (error) {
     const authResponse = handleAuthError(error);

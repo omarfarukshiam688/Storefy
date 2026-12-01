@@ -4,7 +4,7 @@ import { getStoreLogoUrl } from '@/lib/storefront';
 import { ThemeHome } from '@/components/storefront/theme-home';
 import { StorefrontClientWrapper } from '@/components/storefront/storefront-client-wrapper';
 import { ThemePreviewActions } from '@/components/storefront/theme-preview-actions';
-import { STOREFRONT_THEMES, type StorefrontThemeId, type StorefrontThemeConfig, createDefaultThemeConfig } from '@/lib/storefront/themes';
+import { STOREFRONT_THEMES, type StorefrontThemeId, type StorefrontThemeConfig, switchStorefrontTheme } from '@/lib/storefront/themes';
 
 interface PreviewPageProps {
   searchParams: Promise<{ theme?: string }>;
@@ -23,17 +23,11 @@ export default async function StorefrontThemePreviewPage({ searchParams }: Previ
 
   let config: StorefrontThemeConfig;
   if (requestedTheme) {
+    // Read-only preview: load the current draft and render it with the
+    // requested theme switched in memory only. No draft is created or
+    // modified, and no database write occurs.
     const draft = await getOrCreateThemeDraft(tenant.id);
-    config = createDefaultThemeConfig(
-      requestedTheme,
-      (tenant.settings ?? {}) as Record<string, unknown>,
-      [],
-      {}
-    );
-    config.branding.primary_color = draft.branding.primary_color;
-    config.branding.logo_path = draft.branding.logo_path;
-    config.branding.favicon_path = draft.branding.favicon_path;
-    config.contact = draft.contact;
+    config = switchStorefrontTheme(draft, requestedTheme);
   } else {
     config = await getOrCreateThemeDraft(tenant.id);
   }

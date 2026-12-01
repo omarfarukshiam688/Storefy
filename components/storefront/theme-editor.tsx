@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ImageUploadWithCrop } from '@/components/ui/image-upload-with-crop';
-import { STOREFRONT_THEMES, type StorefrontThemeConfig } from '@/lib/storefront/themes';
+import { STOREFRONT_THEMES, type StorefrontThemeConfig, type StorefrontThemeId } from '@/lib/storefront/themes';
 import type { StorefrontSectionKey } from '@/types';
 
 const SECTIONS: { key: StorefrontSectionKey; label: string; image?: boolean }[] = [
@@ -24,9 +24,11 @@ const SECTIONS: { key: StorefrontSectionKey; label: string; image?: boolean }[] 
 export function StorefrontThemeEditor({
   tenantId,
   tenantSlug,
+  initialTheme,
 }: {
   tenantId: string;
   tenantSlug: string;
+  initialTheme?: StorefrontThemeId;
 }) {
   const router = useRouter();
   const [config, setConfig] = React.useState<StorefrontThemeConfig | null>(null);
@@ -37,7 +39,8 @@ export function StorefrontThemeEditor({
 
   React.useEffect(() => {
     let active = true;
-    fetch(`/api/tenants/${tenantId}/storefront/theme`)
+    const themeUrl = initialTheme ? `/api/tenants/${tenantId}/storefront/theme?theme_id=${initialTheme}` : `/api/tenants/${tenantId}/storefront/theme`;
+    fetch(themeUrl)
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Failed to load storefront draft');

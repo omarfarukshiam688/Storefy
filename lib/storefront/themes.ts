@@ -5,7 +5,7 @@ export const STOREFRONT_THEMES = [
   {
     id: 'sugar-studio',
     name: 'Sugar Studio',
-    category: 'Bakery, cakes & desserts',
+    category: 'Bakery, Cakes & Desserts',
     description: 'A warm patisserie with a soft editorial hero and rounded product displays.',
     accent: '#a94f39',
     surface: '#fff5ec',
@@ -14,7 +14,7 @@ export const STOREFRONT_THEMES = [
   {
     id: 'hearth-table',
     name: 'Hearth & Table',
-    category: 'Home-cooked food & restaurants',
+    category: 'Home Cooked Food & Restaurants',
     description: 'A welcoming neighborhood table with bold menus and earthy colors.',
     accent: '#486344',
     surface: '#f1f0e5',
@@ -23,7 +23,7 @@ export const STOREFRONT_THEMES = [
   {
     id: 'mode-atelier',
     name: 'Mode Atelier',
-    category: 'Fashion & clothing',
+    category: 'Fashion & Clothing',
     description: 'A high-contrast fashion editorial with oversized typography.',
     accent: '#171717',
     surface: '#f1efec',
@@ -31,8 +31,8 @@ export const STOREFRONT_THEMES = [
   },
   {
     id: 'glow-house',
-    name: 'Glow House',
-    category: 'Beauty & personal care',
+    name: 'Glow Atelier',
+    category: 'Beauty & Personal Care',
     description: 'A calm, polished beauty boutique with soft shapes and delicate details.',
     accent: '#a65e73',
     surface: '#fbf0f3',
@@ -40,8 +40,8 @@ export const STOREFRONT_THEMES = [
   },
   {
     id: 'circuit-lab',
-    name: 'Circuit Lab',
-    category: 'Electronics & gadgets',
+    name: 'Pixel District',
+    category: 'Electronics & Gadgets',
     description: 'A crisp tech storefront with dark panels and precise product framing.',
     accent: '#2563eb',
     surface: '#eaf2ff',
@@ -49,8 +49,8 @@ export const STOREFRONT_THEMES = [
   },
   {
     id: 'form-and-field',
-    name: 'Form & Field',
-    category: 'Home, kitchen & lifestyle',
+    name: 'Haven & Hearth',
+    category: 'Home, Kitchen & Lifestyle',
     description: 'An airy home collection inspired by natural materials and quiet spaces.',
     accent: '#6d654f',
     surface: '#f2f0e8',
@@ -59,7 +59,7 @@ export const STOREFRONT_THEMES = [
   {
     id: 'paper-trail',
     name: 'Paper Trail',
-    category: 'Books & stationery',
+    category: 'Books & Stationery',
     description: 'A literary paper shop with bookish type and a warm, printed feel.',
     accent: '#8b452f',
     surface: '#f7f0dd',
@@ -68,7 +68,7 @@ export const STOREFRONT_THEMES = [
   {
     id: 'motion-club',
     name: 'Motion Club',
-    category: 'Sports & fitness',
+    category: 'Sports & Fitness',
     description: 'A high-energy training shop with strong blocks and athletic contrast.',
     accent: '#c83f25',
     surface: '#f4f1ed',
@@ -377,6 +377,22 @@ export function parseStorefrontThemeConfig(input: unknown, tenantId: string): St
   }
 
   return config;
+}
+
+export function getApprovedThemesForPlan(planName: string): StorefrontThemeId[] {
+  const plan = planName.toUpperCase();
+  if (plan === 'STARTER') {
+    return ['hearth-table', 'mode-atelier'];
+  }
+  if (plan === 'GROWTH' || plan === 'BUSINESS') {
+    return STOREFRONT_THEMES.map((theme) => theme.id);
+  }
+  return ['hearth-table', 'mode-atelier'];
+}
+
+export function isThemeApprovedForPlan(themeId: StorefrontThemeId, planName: string): boolean {
+  const approved = getApprovedThemesForPlan(planName);
+  return approved.includes(themeId);
 }
 
 export function isStorefrontThemeId(value: unknown): value is StorefrontThemeId {

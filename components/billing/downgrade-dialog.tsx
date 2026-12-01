@@ -84,6 +84,25 @@ export function DowngradeDialog({
       })
     : null;
 
+  // Show warning if downgrading to STARTER from a higher plan
+  const isDowngradeToStarter =
+    currentPlan?.name && targetPlan?.name &&
+    currentPlan.name.toUpperCase() !== 'STARTER' &&
+    targetPlan.name.toUpperCase() === 'STARTER';
+
+  const starterWarning = isDowngradeToStarter && (
+    <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-4 mt-4">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-yellow-800">
+        Downgrade to STARTER plan notice
+      </p>
+      <ul className="mt-2 text-sm text-yellow-700 space-y-1">
+        <li>Your currently published theme will continue rendering.</li>
+        <li>You cannot select or publish a premium theme while on STARTER.</li>
+        <li>You must select one of the two STARTER-approved themes (sugar-studio, hearth-table) before publishing a new theme.</li>
+      </ul>
+    </div>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
@@ -143,6 +162,21 @@ export function DowngradeDialog({
             </ul>
           </div>
 
+          {starterWarning}
+
+          <div className="rounded-xl border border-border bg-muted p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Product retention
+            </p>
+            <p className="mt-2 text-sm text-slate-600">
+              When your plan changes to STARTER (product limit: 20 active, 5 archived),
+              any products beyond the limit will be marked as archived or unpublished,
+              starting with the oldest. Your existing published products will be
+              preserved up to the limit.
+            </p>
+            </div>
+          </div>
+
           {result && (
             <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
               <p className="text-sm font-semibold text-emerald-900">
@@ -160,38 +194,36 @@ export function DowngradeDialog({
               )}
             </div>
           )}
-        </div>
 
-        <DialogFooter>
-          {result ? (
-            <Button onClick={() => onOpenChange(false)} className="w-full">
-              Done
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                className="w-full"
-              >
-                Cancel
+          <DialogFooter>
+            {result ? (
+              <Button onClick={() => onOpenChange(false)} className="w-full">
+                Done
               </Button>
-              <Button
-                onClick={handleConfirm}
-                disabled={isLoading || !targetPlan || !currentPlan}
-                className="w-full bg-violet-600 text-white hover:bg-violet-700"
-              >
-                {isLoading ? (
-                  <>
+            ) : (
+              <>
+
+                <Button
+                  variant="outline"
+                  onClick={() => onOpenChange(false)}
+                  className="w-full"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleConfirm}
+                  disabled={isLoading || !targetPlan || !currentPlan}
+                  className="w-full bg-violet-600 text-white hover:bg-violet-700"
+                >
+                  {isLoading ? (
                     <span className="mr-2">Creating payment…</span>
-                  </>
-                ) : (
-                  'Confirm downgrade'
-                )}
-              </Button>
-            </>
-          )}
-        </DialogFooter>
+                  ) : (
+                    'Confirm downgrade'
+                  )}
+                </Button>
+              </>
+            )}
+          </DialogFooter>
       </DialogContent>
     </Dialog>
   );

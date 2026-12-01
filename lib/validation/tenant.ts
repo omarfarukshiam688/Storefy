@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { STOREFRONT_THEMES } from '@/lib/storefront/themes';
 
 // Slug validation: lowercase, alphanumeric, hyphens allowed
 const slugRegex = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -21,7 +22,8 @@ export const createTenantSchema = z.object({
     .refine((slug) => !['admin', 'api', 'www', 'mail', 'ftp'].includes(slug), {
       message: 'This slug is reserved',
     }),
-  plan_id: z.string().uuid('Invalid plan ID'),
+  plan_id: z.string().uuid('Invalid plan ID').optional(),
+  theme_id: z.enum(STOREFRONT_THEMES.map((theme) => theme.id) as [string, ...string[]]).optional(),
 });
 
 export const updateTenantSettingsSchema = z.object({
