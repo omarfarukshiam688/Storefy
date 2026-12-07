@@ -21,10 +21,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { Order, OrderItem, OrderStatus, PaymentStatus } from '@/types';
+import { formatCurrency } from '@/lib/currency';
 
 interface OrderDetailPageClientProps {
   order: Order;
   items: OrderItem[];
+  tenantCurrency: string;
 }
 
 const ORDER_STATUS_OPTIONS: { value: OrderStatus; label: string; disabled?: boolean }[] = [
@@ -42,14 +44,6 @@ const PAYMENT_STATUS_OPTIONS: { value: PaymentStatus; label: string }[] = [
   { value: 'failed', label: 'Failed' },
   { value: 'refunded', label: 'Refunded' },
 ];
-
-function formatCurrency(amount: number, currency = 'USD') {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-  }).format(amount);
-}
 
 function formatDate(dateString: string | null) {
   if (!dateString) return '—';
@@ -78,7 +72,7 @@ const paymentStatusVariantMap: Record<PaymentStatus, 'success' | 'error' | 'info
   refunded: 'brand',
 };
 
-export function OrderDetailPageClient({ order, items }: OrderDetailPageClientProps) {
+export function OrderDetailPageClient({ order, items, tenantCurrency }: OrderDetailPageClientProps) {
   const router = useRouter();
   const [isUpdatingStatus, setIsUpdatingStatus] = React.useState(false);
   const [isUpdatingPayment, setIsUpdatingPayment] = React.useState(false);
@@ -220,11 +214,11 @@ export function OrderDetailPageClient({ order, items }: OrderDetailPageClientPro
                   <div className="flex-1 min-w-0">
                     <p className="font-medium">{item.product_name_snapshot}</p>
                     <p className="text-sm text-muted-foreground">
-                      {formatCurrency(item.product_price)} x {item.quantity}
+                      {formatCurrency(item.product_price, tenantCurrency)} x {item.quantity}
                     </p>
                   </div>
                   <span className="ml-4 font-semibold">
-                    {formatCurrency(item.item_total)}
+                    {formatCurrency(item.item_total, tenantCurrency)}
                   </span>
                 </div>
               ))}
@@ -257,14 +251,21 @@ export function OrderDetailPageClient({ order, items }: OrderDetailPageClientPro
                 <p className="text-sm text-slate-600">{order.delivery_address}</p>
               </div>
             </div>
-            {order.notes && (
+            {(() => {
+              const rawNote = order.notes ?? '';
+              const cleanedNote = order.customer_email
+                ? rawNote.replace(new RegExp(`\\nEmail: ${order.customer_email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '').trim()
+                : rawNote.trim();
+              const displayNote = cleanedNote === order.customer_email?.trim() ? '' : cleanedNote;
+              return displayNote ? (
               <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
                 <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
                   Notes
                 </p>
-                <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{order.notes}</p>
+                <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{displayNote}</p>
               </div>
-            )}
+              ) : null;
+            })()}
           </div>
         </div>
 
@@ -325,15 +326,15 @@ export function OrderDetailPageClient({ order, items }: OrderDetailPageClientPro
             <div className="mt-4 space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-600">Subtotal</span>
-                <span className="font-medium">{formatCurrency(subtotal)}</span>
+                <span className="font-medium">{formatCurrency(subtotal, tenantCurrency)}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-600">Delivery</span>
-                <span className="font-medium">{formatCurrency(deliveryCharge)}</span>
+                <span className="font-medium">{formatCurrency(deliveryCharge, tenantCurrency)}</span>
               </div>
               <div className="border-t border-border pt-3 flex items-center justify-between">
                 <span className="text-base font-semibold text-slate-900">Total</span>
-                <span className="text-xl font-bold tracking-[-0.03em]">{formatCurrency(total)}</span>
+                <span className="text-xl font-bold tracking-[-0.03em]">{formatCurrency(total, tenantCurrency)}</span>
               </div>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSuperAdmin } from '@/lib/auth/tenant';
-import { getDocumentationArticle, updateDocumentationArticle, deleteDocumentationArticle } from '@/lib/resource-center';
-import { updateDocumentationArticleSchema } from '@/lib/validation/resource-center';
+import { getDocumentationPage, updateDocumentationPage, deleteDocumentationPage } from '@/lib/resource-center';
+import { updateDocumentationPageSchema } from '@/lib/validation/resource-center';
 import { handleAuthError } from '@/lib/auth/errors';
 
 export async function GET(
@@ -12,14 +12,14 @@ export async function GET(
     await requireSuperAdmin();
 
     const { id } = await params;
-    const article = await getDocumentationArticle(id);
+    const page = await getDocumentationPage(id);
 
-    return NextResponse.json(article);
+    return NextResponse.json(page);
   } catch (error) {
     const authResponse = handleAuthError(error);
     if (authResponse) return authResponse;
-    console.error('Failed to fetch documentation article:', error);
-    return NextResponse.json({ error: 'Documentation article not found' }, { status: 404 });
+    console.error('Failed to fetch documentation page:', error);
+    return NextResponse.json({ error: 'Documentation page not found' }, { status: 404 });
   }
 }
 
@@ -32,7 +32,7 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await req.json();
-    const validated = updateDocumentationArticleSchema.safeParse(body);
+    const validated = updateDocumentationPageSchema.safeParse(body);
 
     if (!validated.success) {
       return NextResponse.json(
@@ -41,13 +41,13 @@ export async function PATCH(
       );
     }
 
-    const article = await updateDocumentationArticle(id, validated.data);
-    return NextResponse.json(article);
+    const page = await updateDocumentationPage(id, validated.data);
+    return NextResponse.json(page);
   } catch (error) {
     const authResponse = handleAuthError(error);
     if (authResponse) return authResponse;
-    console.error('Failed to update documentation article:', error);
-    return NextResponse.json({ error: 'Failed to update documentation article' }, { status: 500 });
+    console.error('Failed to update documentation page:', error);
+    return NextResponse.json({ error: 'Failed to update documentation page' }, { status: 500 });
   }
 }
 
@@ -59,13 +59,13 @@ export async function DELETE(
     await requireSuperAdmin();
 
     const { id } = await params;
-    await deleteDocumentationArticle(id);
+    await deleteDocumentationPage(id);
 
     return NextResponse.json({ success: true });
   } catch (error) {
     const authResponse = handleAuthError(error);
     if (authResponse) return authResponse;
-    console.error('Failed to delete documentation article:', error);
-    return NextResponse.json({ error: 'Failed to delete documentation article' }, { status: 500 });
+    console.error('Failed to delete documentation page:', error);
+    return NextResponse.json({ error: 'Failed to delete documentation page' }, { status: 500 });
   }
 }

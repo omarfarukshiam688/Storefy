@@ -261,8 +261,6 @@ export function SignUpForm() {
 
       <Dialog open={isConsentOpen} onOpenChange={handleConsentOpenChange}>
         <DialogContent
-          closeDisabled={isSubmitting}
-          closeLabel="বন্ধ করুন"
           className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto border-violet-100 p-5 sm:max-w-lg sm:p-7"
           onEscapeKeyDown={(event) => {
             if (isSubmitting) event.preventDefault();

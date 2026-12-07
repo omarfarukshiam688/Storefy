@@ -10,9 +10,11 @@ interface ProductGridProps {
   tenantSlug: string;
   compactMobile?: boolean;
   ratingSummaries?: Map<string, ReviewSummary>;
+  readOnly?: boolean;
+  themeId?: string;
 }
 
-export function ProductGrid({ products, imageUrls, tenantSlug, compactMobile = false, ratingSummaries }: ProductGridProps) {
+export function ProductGrid({ products, imageUrls, tenantSlug, compactMobile = false, ratingSummaries, readOnly = false, themeId }: ProductGridProps) {
   if (products.length === 0) {
     return null;
   }
@@ -29,6 +31,8 @@ export function ProductGrid({ products, imageUrls, tenantSlug, compactMobile = f
           tenantSlug={tenantSlug}
           compact={compactMobile}
           ratingSummary={ratingSummaries?.get(product.id)}
+          readOnly={readOnly}
+          themeId={themeId}
         />
       ))}
     </div>

@@ -18,10 +18,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Order, OrderStatus, PaymentStatus } from '@/types';
+import { formatCurrency } from '@/lib/currency';
 
 interface OrderTableProps {
   orders: Order[];
   onViewOrder: (order: Order) => void;
+  tenantCurrency: string;
 }
 
 const orderStatusVariantMap: Record<OrderStatus, 'success' | 'error' | 'info' | 'warning' | 'brand' | 'neutral'> = {
@@ -40,14 +42,6 @@ const paymentStatusVariantMap: Record<PaymentStatus, 'success' | 'error' | 'info
   refunded: 'brand',
 };
 
-function formatCurrency(amount: number, currency = 'USD') {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-  }).format(amount);
-}
-
 function formatDate(dateString: string) {
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -64,7 +58,7 @@ function toTitleCase(value: string | undefined | null): string {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
-export function OrderTable({ orders, onViewOrder }: OrderTableProps) {
+export function OrderTable({ orders, onViewOrder, tenantCurrency }: OrderTableProps) {
   if (orders.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border bg-muted/30 p-12 text-center">
@@ -102,7 +96,7 @@ export function OrderTable({ orders, onViewOrder }: OrderTableProps) {
               </div>
               <div className="text-right">
                 <p className="text-sm font-semibold">
-                  {formatCurrency(order.subtotal + order.delivery_charge)}
+                  {formatCurrency(order.subtotal + order.delivery_charge, tenantCurrency)}
                 </p>
               </div>
             </div>
@@ -175,11 +169,11 @@ export function OrderTable({ orders, onViewOrder }: OrderTableProps) {
                       {formatDate(order.created_at)}
                     </span>
                   </td>
-                  <td className="px-6 py-4">
-                    <span className="font-medium">
-                      {formatCurrency(order.subtotal + order.delivery_charge)}
-                    </span>
-                  </td>
+                    <td className="px-6 py-4">
+                      <span className="font-medium">
+                        {formatCurrency(order.subtotal + order.delivery_charge, tenantCurrency)}
+                      </span>
+                    </td>
                   <td className="px-6 py-4">
                     <StatusBadge variant={paymentStatusVariantMap[order.payment_status]}>
                       {toTitleCase(order.payment_status)}

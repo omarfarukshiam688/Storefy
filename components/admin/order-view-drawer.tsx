@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/status-badge';
 import type { Order, OrderItem } from '@/types';
 import { useRouter } from 'next/navigation';
+import { formatCurrency } from '@/lib/currency';
 
 const orderStatusVariantMap: Record<string, 'success' | 'error' | 'info' | 'warning' | 'brand' | 'neutral'> = {
   pending: 'warning',
@@ -22,14 +23,6 @@ const paymentStatusVariantMap: Record<string, 'success' | 'error' | 'info' | 'wa
   failed: 'error',
   refunded: 'brand',
 };
-
-function formatCurrency(amount: number, currency = 'USD') {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-  }).format(amount);
-}
 
 function formatDate(dateString: string | null) {
   if (!dateString) return '—';
@@ -51,9 +44,10 @@ function toTitleCase(value: string | undefined | null): string {
 interface OrderViewDrawerProps {
   order: Order | null;
   onClose: () => void;
+  tenantCurrency: string;
 }
 
-export function OrderViewDrawer({ order, onClose }: OrderViewDrawerProps) {
+export function OrderViewDrawer({ order, onClose, tenantCurrency }: OrderViewDrawerProps) {
   const [items, setItems] = React.useState<OrderItem[]>([]);
   const router = useRouter();
 
@@ -181,14 +175,21 @@ export function OrderViewDrawer({ order, onClose }: OrderViewDrawerProps) {
                   </p>
                   <p className="text-sm text-slate-600">{order.delivery_address}</p>
                 </div>
-                {order.notes && (
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
-                      Notes
-                    </p>
-                    <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{order.notes}</p>
-                  </div>
-                )}
+                {(() => {
+                  const rawNote = order.notes ?? '';
+                  const cleanedNote = order.customer_email
+                    ? rawNote.replace(new RegExp(`\\nEmail: ${order.customer_email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '').trim()
+                    : rawNote.trim();
+                  const displayNote = cleanedNote === (order.customer_email?.trim() ?? '') ? '' : cleanedNote;
+                  return displayNote ? (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+                      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+                        Notes
+                      </p>
+                      <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap">{displayNote}</p>
+                    </div>
+                  ) : null;
+                })()}
               </div>
 
               <div className="space-y-3">
@@ -207,11 +208,11 @@ export function OrderViewDrawer({ order, onClose }: OrderViewDrawerProps) {
                         <div className="flex-1 min-w-0">
                           <p className="truncate text-sm font-medium">{item.product_name_snapshot}</p>
                           <p className="text-xs text-muted-foreground">
-                            {formatCurrency(item.product_price)} x {item.quantity}
+                            {formatCurrency(item.product_price, tenantCurrency)} x {item.quantity}
                           </p>
                         </div>
                         <span className="ml-3 text-sm font-semibold whitespace-nowrap">
-                          {formatCurrency(item.item_total)}
+                          {formatCurrency(item.item_total, tenantCurrency)}
                         </span>
                       </div>
                     ))}
@@ -222,16 +223,16 @@ export function OrderViewDrawer({ order, onClose }: OrderViewDrawerProps) {
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-600">Subtotal</span>
-                  <span className="font-medium">{formatCurrency(order.subtotal)}</span>
+                  <span className="font-medium">{formatCurrency(order.subtotal, tenantCurrency)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-600">Delivery</span>
-                  <span className="font-medium">{formatCurrency(order.delivery_charge)}</span>
+                  <span className="font-medium">{formatCurrency(order.delivery_charge, tenantCurrency)}</span>
                 </div>
                 <div className="border-t border-slate-200 pt-2 flex items-center justify-between">
                   <span className="text-base font-semibold text-slate-900">Total</span>
                   <span className="text-base font-bold">
-                    {formatCurrency(order.subtotal + order.delivery_charge)}
+                    {formatCurrency(order.subtotal + order.delivery_charge, tenantCurrency)}
                   </span>
                 </div>
               </div>

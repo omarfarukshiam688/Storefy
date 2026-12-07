@@ -18,6 +18,10 @@ import { ReviewsSection } from '@/components/storefront/reviews-section';
 import { ContactSection } from '@/components/storefront/contact-section';
 import { getProductRatingSummaries, getStoreReviews } from '@/lib/reviews';
 import type { HeroSectionConfig, WhyChooseUsSectionConfig, AboutUsSectionConfig, ReviewsSectionConfig } from '@/types';
+import { getPublishedThemeConfig } from '@/lib/storefront/theme-config';
+import { platformCanonical } from "@/lib/storefront/urls";
+import { ThemeHome } from '@/components/storefront/theme-home';
+import { StorefrontUrls } from "@/lib/storefront/urls";
 
 interface StoreHomePageProps {
   params: Promise<{ slug: string }>;
@@ -33,6 +37,15 @@ export async function generateMetadata({ params }: StoreHomePageProps): Promise<
 
   const settings = tenant.settings as Record<string, unknown> | null;
   const description = settings?.description as string | undefined;
+  const themeConfig = await getPublishedThemeConfig(tenant.id);
+  if (themeConfig) {
+    const publishedDescription = themeConfig.sections.hero.body || description || `Shop the best products at ${tenant.name}`;
+    return {
+      title: tenant.name,
+      description: publishedDescription,
+      openGraph: { title: tenant.name, description: publishedDescription, type: 'website' },
+    };
+  }
   const sections = await getEnabledStorefrontSections(tenant.id);
   const heroSection = sections.find((s) => s.section_key === 'hero');
   const heroConfig = heroSection?.config as HeroSectionConfig | undefined;
@@ -57,6 +70,32 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   }
 
   const settings = tenant.settings as Record<string, unknown> | null;
+  const publishedTheme = await getPublishedThemeConfig(tenant.id);
+  const orgJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: tenant.name,
+    url: platformCanonical(`/s/${slug}`),
+    ...(typeof settings?.logo_url === "string" ? { logo: settings.logo_url } : {}),
+  };
+  if (publishedTheme) {
+    const liveSettings = tenant.settings as Record<string, unknown> | null;
+    const liveConfig = {
+      ...publishedTheme,
+      contact: {
+        email: typeof liveSettings?.contact_email === 'string' ? liveSettings.contact_email : '',
+        phone: typeof liveSettings?.contact_phone === 'string' ? liveSettings.contact_phone : '',
+        address: typeof liveSettings?.address === 'string' ? liveSettings.address : '',
+      },
+    };
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
+        <ThemeHome tenant={tenant} config={liveConfig} />
+      </>
+    );
+  }
+
   const primaryColor = (settings?.primary_color as string) || '#111111';
 
   const [sections, categories, storeReviews] = await Promise.all([
@@ -91,8 +130,8 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   const heroCtaLabel = (heroConfig.cta_label as string) || 'Explore Products';
   const configuredCtaDestination = (heroConfig.cta_destination as string) || '';
   const heroCtaDestination = heroCtaLabel.trim().toLowerCase() === 'explore products'
-    ? `/s/${slug}/products`
-    : configuredCtaDestination || `/s/${slug}/products`;
+    ? StorefrontUrls.products(`/s/${slug}`)
+    : configuredCtaDestination || StorefrontUrls.products(`/s/${slug}`);
   const heroImagePath = (heroConfig.image_path as string | null) || null;
   let heroImageUrl: string | null = null;
   if (heroImagePath) {
@@ -100,7 +139,9 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   }
 
   return (
-    <div>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
+      <div>
       {heroSection?.is_enabled && (
         <HeroSection
           heading={heroHeading}
@@ -122,7 +163,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
                     {category.name}
                   </h2>
                   <Link
-                    href={`/s/${slug}/categories/${category.slug}`}
+                    href={StorefrontUrls.categories(`/s/${slug}`, category.slug)}
                     className="flex items-center text-sm font-bold text-blue-600 sm:text-base"
                   >
                     See All <ArrowRight className="ml-1 h-4 w-4" />
@@ -137,7 +178,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
                 />
                 {total > 3 && (
                   <Button asChild className="mt-4 h-11 w-full rounded-full border-0 bg-blue-50 text-blue-700 hover:bg-blue-100 sm:hidden">
-                    <Link href={`/s/${slug}/categories/${category.slug}`}>See All</Link>
+                    <Link href={StorefrontUrls.categories(`/s/${slug}`, category.slug)}>See All</Link>
                   </Button>
                 )}
               </div>
@@ -169,5 +210,6 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
         <ContactSection tenant={tenant} />
       )}
     </div>
+    </>
   );
 }

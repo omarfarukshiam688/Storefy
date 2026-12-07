@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { formatCurrency } from '@/lib/currency';
 import type { Product } from '@/types';
 
 interface ProductOverviewDrawerProps {
@@ -27,14 +28,6 @@ interface ProductOverviewDrawerProps {
   onClose: () => void;
   onArchive: (product: Product) => void;
   onRestore: (product: Product) => void;
-}
-
-function formatPrice(price: number, currency: string) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-  }).format(price);
 }
 
 function formatDate(dateString: string) {
@@ -143,7 +136,7 @@ export function ProductOverviewDrawer({
                 Price
               </p>
               <p className="mt-1 text-lg font-bold text-slate-900">
-                {formatPrice(product.price, product.currency)}
+                {formatCurrency(product.price)}
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">

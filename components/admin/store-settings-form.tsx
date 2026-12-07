@@ -26,7 +26,7 @@ export function StoreSettingsForm({ tenant, onSaved }: SettingsFormProps) {
     contact_email: (tenant.settings?.contact_email as string) || '',
     contact_phone: (tenant.settings?.contact_phone as string) || '',
     address: (tenant.settings?.address as string) || '',
-    currency: (tenant.settings?.currency as string) || 'USD',
+    currency: (tenant.settings?.currency as string) || 'BDT',
     timezone: (tenant.settings?.timezone as string) || 'UTC',
     primary_color: (tenant.settings?.primary_color as string) || '#111111',
   });
@@ -260,32 +260,16 @@ export function StoreSettingsForm({ tenant, onSaved }: SettingsFormProps) {
       <div className="space-y-4">
         <h3 className="text-base font-semibold">Business settings</h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2.5">
-            <Label htmlFor="currency" className="text-sm font-semibold">
-              Currency
-            </Label>
-            <select
-              id="currency"
-              name="currency"
-              value={formData.currency}
-              onChange={handleChange}
-              disabled={isSubmitting}
-              className="h-11 w-full rounded-lg border border-input bg-background px-4 text-base shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="USD">USD - US Dollar</option>
-              <option value="EUR">EUR - Euro</option>
-              <option value="GBP">GBP - British Pound</option>
-              <option value="JPY">JPY - Japanese Yen</option>
-              <option value="AUD">AUD - Australian Dollar</option>
-              <option value="CAD">CAD - Canadian Dollar</option>
-            </select>
-            {errors.currency && (
-              <p className="text-sm font-medium text-destructive">
-                {errors.currency}
-              </p>
-            )}
-          </div>
+         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+           <div className="space-y-2.5">
+             <Label htmlFor="currency" className="text-sm font-semibold">
+               Currency
+             </Label>
+             <div className="h-11 w-full rounded-lg border border-input bg-slate-50 px-4 text-base shadow-sm transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 flex items-center">
+               <span className="font-medium text-slate-900">BDT - Bangladeshi Taka (৳)</span>
+               <input type="hidden" name="currency" value="BDT" />
+             </div>
+           </div>
 
           <div className="space-y-2.5">
             <Label htmlFor="timezone" className="text-sm font-semibold">

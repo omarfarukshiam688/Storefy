@@ -16,9 +16,10 @@ interface ProductFormProps {
   initialImages?: ProductImage[];
   categories: Category[];
   onSuccess?: (product: Product) => void;
+  defaultCurrency?: 'BDT';
 }
 
-export function ProductForm({ mode, initialData, initialImages = [], categories, onSuccess }: ProductFormProps) {
+export function ProductForm({ mode, initialData, initialImages = [], categories, onSuccess, defaultCurrency = 'BDT' }: ProductFormProps) {
   const router = useRouter();
   const imageManagerRef = React.useRef<ProductImageManagerHandle | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -33,7 +34,7 @@ export function ProductForm({ mode, initialData, initialImages = [], categories,
     sku: initialData?.sku ?? null,
     price: initialData?.price ?? 0,
     compare_at_price: initialData?.compare_at_price ?? null,
-    currency: initialData?.currency ?? 'USD',
+    currency: (initialData?.currency ?? defaultCurrency) as 'BDT',
     stock_status: initialData?.stock_status ?? 'in_stock',
     is_active: initialData?.is_active ?? true,
     is_featured: initialData?.is_featured ?? false,
@@ -279,27 +280,13 @@ export function ProductForm({ mode, initialData, initialImages = [], categories,
             )}
           </div>
 
-          <div className="space-y-2.5">
-            <Label htmlFor="currency" className="text-sm font-semibold">Currency</Label>
-            <select
-              id="currency"
-              name="currency"
-              value={formData.currency}
-              onChange={handleChange}
-              disabled={isSubmitting}
-              className="h-11 w-full rounded-lg border border-input bg-background px-4 text-base shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="USD">USD - US Dollar</option>
-              <option value="EUR">EUR - Euro</option>
-              <option value="GBP">GBP - British Pound</option>
-              <option value="JPY">JPY - Japanese Yen</option>
-              <option value="AUD">AUD - Australian Dollar</option>
-              <option value="CAD">CAD - Canadian Dollar</option>
-            </select>
-            {errors.currency && (
-              <p className="text-sm font-medium text-destructive">{errors.currency}</p>
-            )}
-          </div>
+           <div className="space-y-2.5">
+             <Label htmlFor="currency" className="text-sm font-semibold">Currency</Label>
+             <div className="h-11 w-full rounded-lg border border-input bg-slate-50 px-4 text-base shadow-sm transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 flex items-center">
+               <span className="font-medium text-slate-900">BDT - Bangladeshi Taka (৳)</span>
+               <input type="hidden" name="currency" value="BDT" />
+             </div>
+           </div>
         </div>
       </div>
 

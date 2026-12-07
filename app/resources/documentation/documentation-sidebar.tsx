@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ChevronDown, BookOpen, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { DocumentationCategoryWithArticles, DocumentationArticle } from '@/lib/resource-center';
+import type { DocumentationSectionWithArticles, DocumentationPage } from '@/lib/resource-center';
 
 interface DocumentationSidebarProps {
-  categories: DocumentationCategoryWithArticles[];
+  categories: DocumentationSectionWithArticles[];
   isMobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -17,12 +17,12 @@ export function DocumentationSidebar({ categories, isMobileOpen, onCloseMobile }
   const searchParams = useSearchParams();
   const [expandedCategories, setExpandedCategories] = React.useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [searchResults, setSearchResults] = React.useState<Array<{ article: DocumentationArticle; category: DocumentationCategoryWithArticles }>>([]);
+  const [searchResults, setSearchResults] = React.useState<Array<{ article: DocumentationPage; category: DocumentationSectionWithArticles }>>([]);
 
   const selectedCategorySlug = searchParams.get('category');
   const selectedArticleSlug = searchParams.get('article');
 
-  const isCategoryActive = (category: DocumentationCategoryWithArticles) => {
+  const isCategoryActive = (category: DocumentationSectionWithArticles) => {
     if (selectedCategorySlug === category.slug) return true;
     return category.children.some((child) => child.slug === selectedCategorySlug);
   };
@@ -198,7 +198,7 @@ export function DocumentationSidebar({ categories, isMobileOpen, onCloseMobile }
 }
 
 interface MobileCategoryItemProps {
-  category: DocumentationCategoryWithArticles;
+  category: DocumentationSectionWithArticles;
   isActive: boolean;
   isExpanded: boolean;
   onToggle: () => void;
@@ -298,7 +298,7 @@ function MobileCategoryItem({ category, isActive, isExpanded, onToggle, selected
   );
 }
 
-function isCategoryActive(category: DocumentationCategoryWithArticles): boolean {
+function isCategoryActive(category: DocumentationSectionWithArticles): boolean {
   const searchParams = new URLSearchParams(window.location.search);
   const selectedCategorySlug = searchParams.get('category');
   if (selectedCategorySlug === category.slug) return true;
@@ -306,7 +306,7 @@ function isCategoryActive(category: DocumentationCategoryWithArticles): boolean 
 }
 
 interface CategoryItemProps {
-  category: DocumentationCategoryWithArticles;
+  category: DocumentationSectionWithArticles;
   isActive: boolean;
   isExpanded: boolean;
   onToggle: () => void;

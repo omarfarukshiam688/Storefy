@@ -416,12 +416,20 @@ export async function adjustTenantInternalStorageUsage(tenantId: string, deltaBy
   return { success: true };
 }
 
+export interface CropMetadata {
+  crop_x?: number;
+  crop_y?: number;
+  crop_scale?: number;
+  crop_rotation?: number;
+}
+
 export async function createStoreAssetRecord(tenantId: string, input: {
   storage_path: string;
-  asset_type: 'logo' | 'hero' | 'about' | 'favicon';
+  asset_type: 'logo' | 'hero' | 'about' | 'favicon' | 'theme';
   file_size: number;
   mime_type: string;
   original_filename: string;
+  crop?: CropMetadata;
 }): Promise<{ id: string }> {
   const supabase = createServiceClient();
   const { data, error } = await supabase
@@ -433,6 +441,10 @@ export async function createStoreAssetRecord(tenantId: string, input: {
       file_size: input.file_size,
       mime_type: input.mime_type,
       original_filename: input.original_filename,
+      crop_x: input.crop?.crop_x ?? 0,
+      crop_y: input.crop?.crop_y ?? 0,
+      crop_scale: input.crop?.crop_scale ?? 1,
+      crop_rotation: input.crop?.crop_rotation ?? 0,
     })
     .select('id')
     .single();

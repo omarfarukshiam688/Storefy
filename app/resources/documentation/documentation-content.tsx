@@ -3,10 +3,10 @@
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
-import type { DocumentationCategoryWithArticles, DocumentationArticle } from '@/lib/resource-center';
+import type { DocumentationSectionWithArticles, DocumentationPage } from '@/lib/resource-center';
 
 interface DocumentationContentProps {
-  categories: DocumentationCategoryWithArticles[];
+  categories: DocumentationSectionWithArticles[];
 }
 
 export function DocumentationContent({ categories }: DocumentationContentProps) {
@@ -14,19 +14,19 @@ export function DocumentationContent({ categories }: DocumentationContentProps) 
   const selectedCategorySlug = searchParams.get('category');
   const selectedArticleSlug = searchParams.get('article');
 
-  const findArticle = (slug: string): DocumentationArticle | null => {
+  const findArticle = (slug: string): DocumentationPage | null => {
     for (const category of categories) {
-      const article = category.articles.find((a) => a.slug === slug);
+      const article = category.articles.find((a: DocumentationPage) => a.slug === slug);
       if (article) return article;
       for (const child of category.children) {
-        const childArticle = child.articles.find((a) => a.slug === slug);
+        const childArticle = child.articles.find((a: DocumentationPage) => a.slug === slug);
         if (childArticle) return childArticle;
       }
     }
     return null;
   };
 
-  const findCategory = (slug: string): DocumentationCategoryWithArticles | null => {
+  const findCategory = (slug: string): DocumentationSectionWithArticles | null => {
     for (const category of categories) {
       if (category.slug === slug) return category;
       for (const child of category.children) {

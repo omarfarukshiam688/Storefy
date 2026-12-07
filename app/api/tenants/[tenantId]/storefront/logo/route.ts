@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { requireTenantAdmin } from '@/lib/auth/tenant';
 import {
   uploadStoreAssetFile,
@@ -19,6 +20,13 @@ import {
 import { createServiceClient } from '@/lib/supabase/admin';
 import { handleAuthError } from '@/lib/auth/errors';
 
+const cropSchema = z.object({
+  crop_x: z.number().min(-1).max(1).optional(),
+  crop_y: z.number().min(-1).max(1).optional(),
+  crop_scale: z.number().min(0.5).max(5).optional(),
+  crop_rotation: z.number().int().min(0).max(270).optional(),
+}).optional();
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ tenantId: string }> }
@@ -29,9 +37,14 @@ export async function POST(
 
     const formData = await req.formData();
     const file = formData.get('file');
+    const cropData = cropSchema.safeParse(formData.get('crop') ? JSON.parse(formData.get('crop') as string) : undefined);
 
     if (!file || !(file instanceof File)) {
       return NextResponse.json({ error: 'File is required' }, { status: 400 });
+    }
+
+    if (!cropData.success) {
+      return NextResponse.json({ error: 'Invalid crop data' }, { status: 400 });
     }
 
     if (file.size === 0) {
@@ -89,6 +102,7 @@ export async function POST(
         file_size: file.size,
         mime_type: detected.mimeType,
         original_filename: sanitizeOriginalFilename(file.name),
+        crop: cropData.data,
       });
     } catch (recordError) {
       await deleteStoreAssetFile(storagePath);
@@ -153,6 +167,7 @@ export async function POST(
       success: true,
       storage_path: storagePath,
       signed_url: signedUrl,
+      crop: cropData.data,
       ...(replaceWarning ? { warning: replaceWarning } : {}),
     });
   } catch (error) {

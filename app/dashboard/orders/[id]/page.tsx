@@ -14,13 +14,16 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
     redirect('/dashboard/onboarding');
   }
 
+  const tenant = context.activeTenant;
   const { id } = await params;
-  const order = await getOrder(context.activeTenant.id, id);
+  const order = await getOrder(tenant.id, id);
+  const tenantCurrency = (tenant.settings as Record<string, unknown> | null)?.currency as string | undefined || 'BDT';
 
   return (
     <OrderDetailPageClient
       order={order}
       items={order.items}
+      tenantCurrency={tenantCurrency}
     />
   );
 }

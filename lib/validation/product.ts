@@ -33,8 +33,9 @@ export const createProductSchema = z.object({
     .optional(),
   currency: z
     .string()
-    .length(3, 'Currency must be a 3-letter code (e.g., USD)')
-    .default('USD'),
+    .length(3, 'Currency must be a 3-letter code (e.g., BDT)')
+    .refine((val) => val === 'BDT', 'Currency must be BDT')
+    .default('BDT'),
   stock_status: z
     .enum(['in_stock', 'out_of_stock', 'preorder', 'backorder'])
     .default('in_stock'),
@@ -87,7 +88,8 @@ export const updateProductSchema = z.object({
     .optional(),
   currency: z
     .string()
-    .length(3, 'Currency must be a 3-letter code (e.g., USD)')
+    .length(3, 'Currency must be a 3-letter code (e.g., BDT)')
+    .refine((val) => val === 'BDT', 'Currency must be BDT')
     .optional(),
   stock_status: z
     .enum(['in_stock', 'out_of_stock', 'preorder', 'backorder'])

@@ -50,8 +50,9 @@ export const updateTenantSettingsSchema = z.object({
   address: z.string().max(500, 'Address is too long').nullable().optional(),
   currency: z
     .string()
-    .length(3, 'Currency code must be 3 characters (e.g., USD)')
+    .length(3, 'Currency code must be 3 characters (e.g., BDT)')
     .toUpperCase()
+    .refine((val) => val === 'BDT', 'Currency must be BDT')
     .optional(),
   timezone: z
     .string()

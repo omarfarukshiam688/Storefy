@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/currency';
 
 interface TenantDetail {
   id: string;
@@ -448,7 +449,7 @@ export function PlatformTenantDetailClient({ tenant }: PlatformTenantDetailClien
                     Price
                   </p>
                   <p className="mt-1 text-sm font-medium text-slate-900">
-                    {`$${(tenant.plan.price_monthly / 100).toFixed(2)}/month`}
+                    {formatCurrency(tenant.plan.price_monthly)}/month
                   </p>
                 </div>
                 <div>

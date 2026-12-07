@@ -19,13 +19,13 @@ const tabs = [
 export default async function ResourcesPage() {
   const overview = await getResourceCenterOverview();
 
-  const docArticleCount = overview.documentationCategories.reduce(
-    (sum, cat) => sum + cat.articles.length + cat.children.reduce((s, c) => s + c.articles.length, 0),
+  const docArticleCount = overview.documentationSections.reduce(
+    (sum: number, cat) => sum + cat.articles.length + cat.children.reduce((s: number, c) => s + c.articles.length, 0),
     0
   );
 
-  const videoCount = overview.blogCategories.reduce((sum, cat) => sum + cat.videos.length, 0);
-  const blogArticleCount = overview.blogCategories.reduce((sum, cat) => sum + cat.articles.length, 0);
+  const videoCount = overview.blogCategories.reduce((sum: number, cat) => sum + cat.videos.length, 0);
+  const blogArticleCount = overview.blogCategories.reduce((sum: number, cat) => sum + cat.articles.length, 0);
   const releaseCount = overview.changelogReleases.length;
 
   const stats = [
@@ -144,7 +144,7 @@ export default async function ResourcesPage() {
           </div>
 
           <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {overview.documentationCategories.slice(0, 3).map((category) => (
+            {overview.documentationSections.slice(0, 3).map((category) => (
               <Link
                 key={category.id}
                 href={`/resources/documentation?category=${category.slug}`}

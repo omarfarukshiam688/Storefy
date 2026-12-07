@@ -1,4 +1,5 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { validatePublicEnv, validateServerEnv } from "@/lib/env";
 
 /**
  * Creates a pure service-role Supabase client with NO cookie/session binding.
@@ -9,14 +10,9 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
  * always be coupled with application-level authorization.
  */
 export function createServiceClient() {
-  return createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    }
-  );
+  const publicEnv = validatePublicEnv();
+  const serverEnv = validateServerEnv();
+  return createSupabaseClient(publicEnv.NEXT_PUBLIC_SUPABASE_URL, serverEnv.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
 }

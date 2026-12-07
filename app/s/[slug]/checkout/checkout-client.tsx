@@ -10,24 +10,25 @@ import { Label } from '@/components/ui/label';
 import { useCart } from '@/lib/cart/cart-context';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, Truck } from 'lucide-react';
 import Link from 'next/link';
+import { DistrictSelect } from '@/components/storefront/district-select';
+import { formatCurrency } from '@/lib/currency';
 
-const currencySymbols: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  BDT: '৳',
-  INR: '₹',
-  PKR: '₨',
-  CAD: 'C$',
-  AUD: 'A$',
-};
+interface DeliveryQuote {
+  deliveryCharge: number;
+  deliveryZone: 'inside_city' | 'nearby' | 'outside_city';
+  zoneLabel: string;
+  currency: string;
+}
 
 export default function CheckoutClient({ tenantSlug }: { tenantSlug: string }) {
   const { items, subtotal, clearCart } = useCart();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [deliveryQuote, setDeliveryQuote] = React.useState<DeliveryQuote | null>(null);
+  const [isFetchingQuote, setIsFetchingQuote] = React.useState(false);
+  const [quoteError, setQuoteError] = React.useState<string | null>(null);
 
   const form = useForm<CheckoutCustomerInput>({
     resolver: zodResolver(checkoutCustomerSchema),
@@ -41,11 +42,67 @@ export default function CheckoutClient({ tenantSlug }: { tenantSlug: string }) {
     },
   });
 
+  const watchedDistrict = form.watch('district');
+
+  React.useEffect(() => {
+    if (!watchedDistrict) {
+      setDeliveryQuote(null);
+      setQuoteError(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    const fetchQuote = async () => {
+      setIsFetchingQuote(true);
+      setQuoteError(null);
+      try {
+        const response = await fetch('/api/checkout/delivery-quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tenantSlug, district: watchedDistrict }),
+        });
+
+        const result = await response.json();
+
+        if (cancelled) return;
+
+        if (!response.ok) {
+          setQuoteError(result.error || 'Failed to calculate delivery charge');
+          setDeliveryQuote(null);
+          return;
+        }
+
+        setDeliveryQuote(result);
+      } catch {
+        if (!cancelled) {
+          setQuoteError('Failed to calculate delivery charge');
+          setDeliveryQuote(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsFetchingQuote(false);
+        }
+      }
+    };
+
+    fetchQuote();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [watchedDistrict, tenantSlug]);
+
   const handleSuccess = (orderNumber: string) => {
     router.push(`/s/${tenantSlug}/order-success?orderNumber=${encodeURIComponent(orderNumber)}`);
   };
 
   const onSubmit = async (data: CheckoutCustomerInput) => {
+    if (!deliveryQuote && data.district) {
+      toast.error('Delivery charge not yet calculated. Please wait.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const response = await fetch('/api/checkout', {
@@ -92,8 +149,11 @@ export default function CheckoutClient({ tenantSlug }: { tenantSlug: string }) {
     );
   }
 
-  const currency = items[0]?.currency || 'USD';
-  const symbol = currencySymbols[currency] || currency;
+  // Use delivery quote currency if available, otherwise fall back to first item's currency
+  const currency = deliveryQuote?.currency || items[0]?.currency || 'BDT';
+
+  const total = deliveryQuote ? subtotal + deliveryQuote.deliveryCharge : null;
+  const hasDistrict = Boolean(watchedDistrict);
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -144,10 +204,12 @@ export default function CheckoutClient({ tenantSlug }: { tenantSlug: string }) {
 
           <div className="space-y-2">
             <Label htmlFor="district">District</Label>
-            <Input id="district" {...form.register('district')} placeholder="Downtown" />
-            {form.formState.errors.district && (
-              <p className="text-sm font-medium text-destructive">{form.formState.errors.district.message}</p>
-            )}
+            <DistrictSelect
+              value={form.watch('district')}
+              onChange={(key) => form.setValue('district', key, { shouldValidate: true })}
+              disabled={isSubmitting}
+              error={form.formState.errors.district?.message}
+            />
           </div>
 
           <div className="space-y-2">
@@ -194,27 +256,67 @@ export default function CheckoutClient({ tenantSlug }: { tenantSlug: string }) {
 
         <div className="lg:col-span-2">
           <div className="rounded-xl border border-border bg-card p-6 shadow-sm lg:sticky lg:top-24">
-            <h2 className="text-lg font-semibold tracking-tight">Order Summary</h2>
+            <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
+              <Truck className="h-5 w-5 text-slate-500" />
+              Order Summary
+            </h2>
             <div className="mt-4 space-y-3">
               {items.map((item) => (
-                <div key={item.productId} className="flex items-center justify-between text-sm">
+                <div key={item.productId} className="flex items-center justify-between gap-4 text-sm">
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-medium">{item.name}</p>
                     <p className="text-muted-foreground">Qty: {item.quantity}</p>
                   </div>
-                  <span className="ml-4 font-semibold">
-                    {symbol}{(item.price * item.quantity).toFixed(2)}
+                  <span className="font-semibold whitespace-nowrap text-right">
+                    {formatCurrency(item.price * item.quantity, currency)}
                   </span>
                 </div>
               ))}
-              <div className="border-t border-border pt-3 mt-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-slate-600">Subtotal</span>
-                  <span className="text-xl font-bold tracking-[-0.03em]">
-                    {symbol}{subtotal.toFixed(2)}
+              <div className="border-t border-border pt-3 mt-3 space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-sm font-medium text-slate-600">Product Subtotal</span>
+                  <span className="text-lg font-bold tracking-[-0.03em] whitespace-nowrap text-right">
+                    {formatCurrency(subtotal, currency)}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">Shipping and taxes calculated at checkout</p>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-sm font-medium text-slate-600 flex items-center gap-1">
+                    Delivery Charge
+                    {hasDistrict && isFetchingQuote && (
+                      <Loader2 className="h-3 w-3 animate-spin text-slate-400" />
+                    )}
+                  </span>
+                  {hasDistrict ? (
+                    deliveryQuote ? (
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="text-lg font-semibold text-slate-900 whitespace-nowrap">
+                          {formatCurrency(deliveryQuote.deliveryCharge, currency)}
+                        </span>
+                        <span className="text-xs text-muted-foreground bg-slate-100 px-2 py-0.5 rounded whitespace-nowrap">
+                          {deliveryQuote.zoneLabel}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-sm text-muted-foreground whitespace-nowrap">
+                        {quoteError || 'Unable to calculate'}
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-sm text-muted-foreground whitespace-nowrap">Select district to calculate</span>
+                  )}
+                </div>
+                <div className="border-t border-border pt-3 mt-2">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-base font-bold text-slate-900">TOTAL</span>
+                    {total !== null ? (
+                      <span className="text-2xl font-bold tracking-[-0.03em] text-violet-700 whitespace-nowrap">
+                        {formatCurrency(total, currency)}
+                      </span>
+                    ) : (
+                      <span className="text-lg font-bold text-muted-foreground whitespace-nowrap">Awaiting delivery calculation</span>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

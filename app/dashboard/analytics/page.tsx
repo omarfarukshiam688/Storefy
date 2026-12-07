@@ -29,6 +29,7 @@ export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps
   }
 
   const tenant = context.activeTenant;
+  const tenantCurrency = (tenant.settings as Record<string, unknown> | null)?.currency as string | undefined || 'BDT';
   const resolvedParams = await searchParams;
 
   const preset = (typeof resolvedParams.preset === 'string'
@@ -107,6 +108,7 @@ export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps
       customStart={customStart}
       customEnd={customEnd}
       rangeLabel={formatRangeLabel()}
+      tenantCurrency={tenantCurrency}
     />
   );
 }

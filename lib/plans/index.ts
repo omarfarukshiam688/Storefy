@@ -13,8 +13,6 @@ export async function getTenantPlan(tenantId: string): Promise<Plan | null> {
     .limit(1)
     .maybeSingle();
 
-  let planData: Plan | null = null;
-
   if (subError) {
     return null;
   }
@@ -31,12 +29,10 @@ export async function getTenantPlan(tenantId: string): Promise<Plan | null> {
       return null;
     }
 
-    planData = tenant.plan[0] as Plan;
+    return tenant.plan[0] as Plan;
   } else if (!subscription.plan || subscription.plan.length === 0) {
     return null;
   } else {
-    planData = subscription.plan[0] as Plan;
+    return subscription.plan[0] as Plan;
   }
-
-  return planData;
 }

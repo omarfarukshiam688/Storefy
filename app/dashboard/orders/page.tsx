@@ -30,6 +30,7 @@ export default async function OrdersPage({
   });
 
   const resourceUsage = await getTenantResourceUsage(tenant.id);
+  const tenantCurrency = (tenant.settings as Record<string, unknown> | null)?.currency as string | undefined || 'BDT';
 
   return (
     <OrdersPageClient
@@ -39,6 +40,7 @@ export default async function OrdersPage({
       initialTotalPages={ordersResult.total_pages}
       orderUsed={resourceUsage.order_used}
       orderLimit={resourceUsage.order_limit}
+      tenantCurrency={tenantCurrency}
     />
   );
 }

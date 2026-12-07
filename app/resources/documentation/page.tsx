@@ -4,7 +4,7 @@ import { DocumentationSidebar } from './documentation-sidebar';
 import { DocumentationContent } from './documentation-content';
 import { ResourceCenterTabs } from '../resource-center-tabs';
 import { Menu } from 'lucide-react';
-import type { DocumentationCategoryWithArticles } from '@/lib/resource-center';
+import type { DocumentationSectionWithArticles } from '@/lib/resource-center';
 import * as React from 'react';
 
 export const metadata: Metadata = {
@@ -30,12 +30,12 @@ export default async function DocumentationPage() {
         </div>
       </header>
 
-      <DocumentationPageClient categories={overview.documentationCategories} />
+      <DocumentationPageClient categories={overview.documentationSections} />
     </div>
   );
 }
 
-function DocumentationPageClient({ categories }: { categories: DocumentationCategoryWithArticles[] }) {
+function DocumentationPageClient({ categories }: { categories: DocumentationSectionWithArticles[] }) {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = React.useState(false);
 
   return (

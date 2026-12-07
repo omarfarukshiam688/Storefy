@@ -5,6 +5,7 @@ import { getOrderByNumber } from '@/lib/orders';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { CheckCircle2, ArrowRight } from 'lucide-react';
+import { getCurrencySymbol } from '@/lib/currency';
 
 interface SuccessPageProps {
   params: Promise<{ slug: string }>;
@@ -31,6 +32,9 @@ export default async function SuccessPage({ params, searchParams }: SuccessPageP
   }
 
   const order = orderNumber ? await getOrderByNumber(tenant.id, orderNumber).catch(() => null) : null;
+
+  const currency = (tenant.settings as Record<string, unknown> | null)?.currency as string | undefined || 'BDT';
+  const symbol = getCurrencySymbol(currency);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
@@ -62,7 +66,7 @@ export default async function SuccessPage({ params, searchParams }: SuccessPageP
                     {item.product_name_snapshot} x {item.quantity}
                   </span>
                   <span className="font-medium whitespace-nowrap">
-                    ${item.item_total.toFixed(2)}
+                    {symbol}{item.item_total.toFixed(2)}
                   </span>
                 </div>
               ))}
@@ -74,7 +78,7 @@ export default async function SuccessPage({ params, searchParams }: SuccessPageP
               <div className="border-t border-slate-200 pt-2 mt-2 flex items-center justify-between">
                 <span className="text-sm font-semibold text-slate-900">Total</span>
                 <span className="text-base font-bold">
-                  ${(order.subtotal + order.delivery_charge).toFixed(2)}
+                  {symbol}{(order.subtotal + order.delivery_charge).toFixed(2)}
                 </span>
               </div>
             </div>

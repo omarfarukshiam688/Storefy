@@ -13,6 +13,7 @@ import {
 } from '@/components/admin/analytics-charts';
 import type { DateRangePreset, StatusDistribution, GrowthIndicator } from '@/lib/analytics';
 import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/currency';
 
 interface AnalyticsClientProps {
   overview: {
@@ -36,15 +37,7 @@ interface AnalyticsClientProps {
   customStart?: string;
   customEnd?: string;
   rangeLabel: string;
-}
-
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  tenantCurrency: string;
 }
 
 function formatNumber(value: number): string {
@@ -179,6 +172,7 @@ export function AnalyticsClient({
   customStart,
   customEnd,
   rangeLabel,
+  tenantCurrency,
 }: AnalyticsClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -268,7 +262,7 @@ export function AnalyticsClient({
               <div className="mt-3">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Revenue</p>
                 <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                  {formatCurrency(overview.totalRevenue)}
+                  {formatCurrency(overview.totalRevenue, tenantCurrency)}
                 </p>
                 <GrowthBadge growth={revenueGrowth} />
               </div>
@@ -298,7 +292,7 @@ export function AnalyticsClient({
               <div className="mt-3">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Avg. Order Value</p>
                 <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                  {formatCurrency(overview.averageOrderValue)}
+                  {formatCurrency(overview.averageOrderValue, tenantCurrency)}
                 </p>
               </div>
             </div>
@@ -320,8 +314,8 @@ export function AnalyticsClient({
           </section>
 
           <section className="grid gap-6 xl:grid-cols-2">
-            <RevenueTrendChart data={revenueTrend} isLoading={isLoading} />
-            <OrderTrendChart data={orderTrend} isLoading={isLoading} />
+            <RevenueTrendChart data={revenueTrend} isLoading={isLoading} tenantCurrency={tenantCurrency} />
+            <OrderTrendChart data={orderTrend} isLoading={isLoading} tenantCurrency={tenantCurrency} />
           </section>
 
           <section className="grid gap-6 xl:grid-cols-2">
@@ -334,7 +328,7 @@ export function AnalyticsClient({
           </section>
 
           <section className="grid gap-6 xl:grid-cols-2">
-            <TopProductsTable products={topProducts} isLoading={isLoading} />
+            <TopProductsTable products={topProducts} isLoading={isLoading} tenantCurrency={tenantCurrency} />
             <div className="rounded-[24px] border border-violet-100 bg-white/80 p-5 shadow-[0_18px_45px_-30px_rgba(76,29,149,0.35)]">
               <div className="mb-4">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Insights</p>

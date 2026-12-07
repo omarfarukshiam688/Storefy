@@ -42,8 +42,9 @@ export async function POST(
       }
 
       // Handle structured error codes from the service function
-      if ('code' in error && typeof (error as any).code === 'string') {
-        const errCode = (error as Error & { code: string }).code;
+      const errorWithCode = error as Error & { code?: string };
+      if (errorWithCode.code) {
+        const errCode = errorWithCode.code;
         const statusMap: Record<string, number> = {
           TENANT_NOT_FOUND: 404,
           TENANT_ACTIVE: 409,
@@ -60,7 +61,7 @@ export async function POST(
         };
         const status = statusMap[errCode] ?? 500;
         return NextResponse.json(
-          { error: 'Classification failed', code: error.code },
+          { error: 'Classification failed', code: errorWithCode.code },
           { status }
         );
       }

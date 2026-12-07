@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { formatCurrency } from '@/lib/currency';
 import type { Plan } from '@/types';
 
 interface RenewalDialogProps {
@@ -120,7 +121,7 @@ export function RenewalDialog({
               )}
               {result.amount !== null && (
                 <p className="mt-1 text-xs text-emerald-700">
-                  Renewal amount: ৳{result.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  Renewal amount: {formatCurrency(result.amount)}
                 </p>
               )}
               {result.idempotent && (

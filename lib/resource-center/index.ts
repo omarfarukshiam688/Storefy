@@ -2,9 +2,8 @@ import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
 import type {
-  DocumentationCategory,
-  DocumentationArticle,
-  DocumentationFeedback,
+  DocumentationSection,
+  DocumentationPage,
   BlogCategory,
   BlogVideo,
   BlogArticle,
@@ -13,9 +12,8 @@ import type {
 } from '@/types';
 
 export type {
-  DocumentationCategory,
-  DocumentationArticle,
-  DocumentationFeedback,
+  DocumentationSection,
+  DocumentationPage,
   BlogCategory,
   BlogVideo,
   BlogArticle,
@@ -23,9 +21,16 @@ export type {
   ChangelogEntry,
 };
 
-export interface DocumentationCategoryWithArticles extends DocumentationCategory {
-  articles: DocumentationArticle[];
-  children: DocumentationCategoryWithArticles[];
+export interface DocumentationFeedback {
+  id: string;
+  article_id: string;
+  is_helpful: boolean;
+  created_at: string;
+}
+
+export interface DocumentationSectionWithArticles extends DocumentationSection {
+  articles: DocumentationPage[];
+  children: DocumentationSectionWithArticles[];
 }
 
 export interface BlogCategoryWithContent extends BlogCategory {
@@ -38,14 +43,14 @@ export interface ChangelogReleaseWithEntries extends ChangelogRelease {
 }
 
 export interface ResourceCenterOverview {
-  documentationCategories: DocumentationCategoryWithArticles[];
+  documentationSections: DocumentationSectionWithArticles[];
   blogCategories: BlogCategoryWithContent[];
   changelogReleases: ChangelogReleaseWithEntries[];
 }
 
 async function buildDocumentationTree(
   supabase: Awaited<ReturnType<typeof createClient>>
-): Promise<DocumentationCategoryWithArticles[]> {
+): Promise<DocumentationSectionWithArticles[]> {
   const { data: categories } = await supabase
     .from('documentation_categories')
     .select('*')
@@ -60,8 +65,8 @@ async function buildDocumentationTree(
 
   if (!categories) return [];
 
-  const categoryMap = new Map<string, DocumentationCategoryWithArticles>();
-  const rootCategories: DocumentationCategoryWithArticles[] = [];
+  const categoryMap = new Map<string, DocumentationSectionWithArticles>();
+  const rootCategories: DocumentationSectionWithArticles[] = [];
 
   for (const cat of categories) {
     categoryMap.set(cat.id, {
@@ -95,14 +100,14 @@ async function buildDocumentationTree(
 export async function getResourceCenterOverview(): Promise<ResourceCenterOverview> {
   const supabase = await createClient();
 
-  const [documentationCategories, blogCategories, changelogReleases] = await Promise.all([
+  const [documentationSections, blogCategories, changelogReleases] = await Promise.all([
     buildDocumentationTree(supabase),
     getBlogCategoriesWithContent(supabase),
     getChangelogReleasesWithEntries(supabase),
   ]);
 
   return {
-    documentationCategories,
+    documentationSections,
     blogCategories,
     changelogReleases,
   };
@@ -187,9 +192,9 @@ async function getChangelogReleasesWithEntries(
   return Array.from(releaseMap.values());
 }
 
-export async function listDocumentationCategories(
+export async function listDocumentationSections(
   includeUnpublished = false
-): Promise<DocumentationCategory[]> {
+): Promise<DocumentationSection[]> {
   const supabase = await createClient();
 
   let query = supabase.from('documentation_categories').select('*').order('display_order', { ascending: true });
@@ -201,13 +206,13 @@ export async function listDocumentationCategories(
   const { data, error } = await query;
 
   if (error) {
-    throw new Error(`Failed to fetch documentation categories: ${error.message}`);
+    throw new Error(`Failed to fetch documentation sections: ${error.message}`);
   }
 
-  return (data ?? []) as DocumentationCategory[];
+  return (data ?? []) as DocumentationSection[];
 }
 
-export async function getDocumentationCategory(id: string): Promise<DocumentationCategory> {
+export async function getDocumentationSection(id: string): Promise<DocumentationSection> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -217,16 +222,16 @@ export async function getDocumentationCategory(id: string): Promise<Documentatio
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? 'Documentation category not found');
+    throw new Error(error?.message ?? 'Documentation section not found');
   }
 
-  return data as DocumentationCategory;
+  return data as DocumentationSection;
 }
 
-export async function listDocumentationArticles(
+export async function listDocumentationPages(
   categoryId?: string,
   includeUnpublished = false
-): Promise<DocumentationArticle[]> {
+): Promise<DocumentationPage[]> {
   const supabase = await createClient();
 
   let query = supabase
@@ -245,13 +250,13 @@ export async function listDocumentationArticles(
   const { data, error } = await query;
 
   if (error) {
-    throw new Error(`Failed to fetch documentation articles: ${error.message}`);
+    throw new Error(`Failed to fetch documentation pages: ${error.message}`);
   }
 
-  return (data ?? []) as DocumentationArticle[];
+  return (data ?? []) as DocumentationPage[];
 }
 
-export async function getDocumentationArticleBySlug(slug: string): Promise<DocumentationArticle> {
+export async function getDocumentationPageBySlug(slug: string): Promise<DocumentationPage> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -262,13 +267,13 @@ export async function getDocumentationArticleBySlug(slug: string): Promise<Docum
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? 'Documentation article not found');
+    throw new Error(error?.message ?? 'Documentation page not found');
   }
 
-  return data as DocumentationArticle;
+  return data as DocumentationPage;
 }
 
-export async function getDocumentationArticle(id: string): Promise<DocumentationArticle> {
+export async function getDocumentationPage(id: string): Promise<DocumentationPage> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -278,20 +283,20 @@ export async function getDocumentationArticle(id: string): Promise<Documentation
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? 'Documentation article not found');
+    throw new Error(error?.message ?? 'Documentation page not found');
   }
 
-  return data as DocumentationArticle;
+  return data as DocumentationPage;
 }
 
-export async function createDocumentationCategory(input: {
+export async function createDocumentationSection(input: {
   name: string;
   slug: string;
   description?: string;
   display_order?: number;
   parent_id?: string | null;
   is_published?: boolean;
-}): Promise<DocumentationCategory> {
+}): Promise<DocumentationSection> {
   const supabase = await createClient();
 
   const payload = {
@@ -310,13 +315,13 @@ export async function createDocumentationCategory(input: {
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? 'Failed to create documentation category');
+    throw new Error(error?.message ?? 'Failed to create documentation section');
   }
 
-  return data as DocumentationCategory;
+  return data as DocumentationSection;
 }
 
-export async function updateDocumentationCategory(
+export async function updateDocumentationSection(
   id: string,
   input: Partial<{
     name: string;
@@ -326,7 +331,7 @@ export async function updateDocumentationCategory(
     parent_id: string | null;
     is_published: boolean;
   }>
-): Promise<DocumentationCategory> {
+): Promise<DocumentationSection> {
   const supabase = await createClient();
 
   const payload: Record<string, unknown> = {};
@@ -346,23 +351,23 @@ export async function updateDocumentationCategory(
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? 'Failed to update documentation category');
+    throw new Error(error?.message ?? 'Failed to update documentation section');
   }
 
-  return data as DocumentationCategory;
+  return data as DocumentationSection;
 }
 
-export async function deleteDocumentationCategory(id: string): Promise<void> {
+export async function deleteDocumentationSection(id: string): Promise<void> {
   const supabase = await createClient();
 
   const { error } = await supabase.from('documentation_categories').delete().eq('id', id);
 
   if (error) {
-    throw new Error(`Failed to delete documentation category: ${error.message}`);
+    throw new Error(`Failed to delete documentation section: ${error.message}`);
   }
 }
 
-export async function createDocumentationArticle(input: {
+export async function createDocumentationPage(input: {
   category_id: string;
   title: string;
   slug: string;
@@ -370,7 +375,7 @@ export async function createDocumentationArticle(input: {
   excerpt?: string;
   cover_image_path?: string;
   is_published?: boolean;
-}): Promise<DocumentationArticle> {
+}): Promise<DocumentationPage> {
   const supabase = await createClient();
 
   const payload: Record<string, unknown> = {
@@ -394,13 +399,13 @@ export async function createDocumentationArticle(input: {
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? 'Failed to create documentation article');
+    throw new Error(error?.message ?? 'Failed to create documentation page');
   }
 
-  return data as DocumentationArticle;
+  return data as DocumentationPage;
 }
 
-export async function updateDocumentationArticle(
+export async function updateDocumentationPage(
   id: string,
   input: Partial<{
     category_id: string;
@@ -411,7 +416,7 @@ export async function updateDocumentationArticle(
     cover_image_path: string | null;
     is_published: boolean;
   }>
-): Promise<DocumentationArticle> {
+): Promise<DocumentationPage> {
   const supabase = await createClient();
 
   const payload: Record<string, unknown> = {};
@@ -439,19 +444,19 @@ export async function updateDocumentationArticle(
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? 'Failed to update documentation article');
+    throw new Error(error?.message ?? 'Failed to update documentation page');
   }
 
-  return data as DocumentationArticle;
+  return data as DocumentationPage;
 }
 
-export async function deleteDocumentationArticle(id: string): Promise<void> {
+export async function deleteDocumentationPage(id: string): Promise<void> {
   const supabase = await createClient();
 
   const { error } = await supabase.from('documentation_articles').delete().eq('id', id);
 
   if (error) {
-    throw new Error(`Failed to delete documentation article: ${error.message}`);
+    throw new Error(`Failed to delete documentation page: ${error.message}`);
   }
 }
 
@@ -665,7 +670,7 @@ export async function deleteBlogCategory(id: string): Promise<void> {
 }
 
 export async function createBlogVideo(input: {
-  category_id: string;
+  category_id?: string | null;
   title: string;
   slug: string;
   description?: string;
@@ -677,7 +682,7 @@ export async function createBlogVideo(input: {
   const supabase = await createClient();
 
   const payload: Record<string, unknown> = {
-    category_id: input.category_id,
+    category_id: input.category_id ?? null,
     title: input.title.trim(),
     slug: input.slug.trim(),
     description: input.description?.trim() ?? null,
@@ -707,7 +712,7 @@ export async function createBlogVideo(input: {
 export async function updateBlogVideo(
   id: string,
   input: Partial<{
-    category_id: string;
+    category_id: string | null;
     title: string;
     slug: string;
     description: string;
@@ -762,7 +767,7 @@ export async function deleteBlogVideo(id: string): Promise<void> {
 }
 
 export async function createBlogArticle(input: {
-  category_id: string;
+  category_id?: string | null;
   title: string;
   slug: string;
   excerpt?: string;
@@ -774,7 +779,7 @@ export async function createBlogArticle(input: {
   const supabase = await createClient();
 
   const payload: Record<string, unknown> = {
-    category_id: input.category_id,
+    category_id: input.category_id ?? null,
     title: input.title.trim(),
     slug: input.slug.trim(),
     excerpt: input.excerpt?.trim() ?? null,
@@ -804,7 +809,7 @@ export async function createBlogArticle(input: {
 export async function updateBlogArticle(
   id: string,
   input: Partial<{
-    category_id: string;
+    category_id: string | null;
     title: string;
     slug: string;
     excerpt: string;

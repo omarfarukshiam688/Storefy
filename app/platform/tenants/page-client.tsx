@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { formatCurrency } from '@/lib/currency';
 
 interface TenantRow {
   id: string;
@@ -286,20 +287,20 @@ export function PlatformTenantsClient({
                           </span>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        {tenant.plan ? (
-                          <div className="flex flex-col">
-                            <span className="text-sm font-medium text-slate-900">
-                              {tenant.plan.name}
-                            </span>
-                            <span className="text-xs text-slate-500">
-                              ${(tenant.plan.price_monthly / 100).toFixed(2)}/mo
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-sm text-slate-400">No plan</span>
-                        )}
-                      </td>
+                       <td className="px-6 py-4">
+                         {tenant.plan ? (
+                           <div className="flex flex-col">
+                             <span className="text-sm font-medium text-slate-900">
+                               {tenant.plan.name}
+                             </span>
+                             <span className="text-xs text-slate-500">
+                               {formatCurrency(tenant.plan.price_monthly)}/mo
+                             </span>
+                           </div>
+                         ) : (
+                           <span className="text-sm text-slate-400">No plan</span>
+                         )}
+                       </td>
                       <td className="px-6 py-4">
                         <StatusBadge variant={tenant.is_active ? 'success' : 'error'}>
                           {tenant.is_active ? 'Active' : 'Suspended'}

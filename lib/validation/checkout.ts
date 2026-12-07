@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidDistrictKey } from '@/lib/delivery/locations';
 
 export const checkoutCustomerSchema = z.object({
   name: z
@@ -18,7 +19,9 @@ export const checkoutCustomerSchema = z.object({
   district: z
     .string()
     .min(1, 'District is required')
-    .max(255, 'District is too long'),
+    .refine((val) => isValidDistrictKey(val), {
+      message: 'Please select a valid district',
+    }),
   deliveryAddress: z
     .string()
     .min(1, 'Delivery address is required')

@@ -83,7 +83,7 @@ begin
       'contact_email', null,
       'contact_phone', null,
       'address', null,
-      'currency', 'USD',
+      'currency', 'BDT',
       'timezone', 'UTC',
       'logo_url', null,
       'favicon_url', null

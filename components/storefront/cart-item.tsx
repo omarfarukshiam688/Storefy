@@ -5,21 +5,11 @@ import { Minus, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { CartItem } from '@/lib/cart/types';
 import { useCart } from '@/lib/cart/cart-context';
-
-const currencySymbols: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  BDT: '৳',
-  INR: '₹',
-  PKR: '₨',
-  CAD: 'C$',
-  AUD: 'A$',
-};
+import { getCurrencySymbol } from '@/lib/currency';
 
 export function CartItemComponent({ item }: { item: CartItem }) {
   const { updateQuantity, removeFromCart } = useCart();
-  const symbol = currencySymbols[item.currency] || item.currency;
+  const symbol = getCurrencySymbol(item.currency);
 
   return (
     <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -35,12 +25,9 @@ export function CartItemComponent({ item }: { item: CartItem }) {
         )}
       </div>
 
-      <div className="flex-1 min-w-0">
-        <h3 className="text-sm font-semibold text-slate-900 truncate">{item.name}</h3>
-        <p className="mt-1 text-sm font-medium text-slate-600">
-          {symbol}{item.price.toFixed(2)}
-        </p>
-      </div>
+<div className="flex flex-col">
+         <h3 className="text-sm font-semibold text-slate-900 truncate">{item.name}</h3>
+       </div>
 
       <div className="flex items-center gap-1">
         <Button

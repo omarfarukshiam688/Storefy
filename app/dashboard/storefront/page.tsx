@@ -14,6 +14,16 @@ export default function StorefrontOverviewPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Link href="/dashboard/storefront/themes" className="group">
+          <div className="flex h-full min-h-[148px] flex-col justify-between rounded-[26px] border border-violet-100 bg-white/80 p-5 shadow-[0_18px_45px_-30px_rgba(76,29,149,0.35)] transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-200">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">✦</div>
+            <div>
+              <h3 className="text-lg font-semibold text-slate-900">Themes & editor</h3>
+              <p className="mt-1 text-sm leading-6 text-slate-600">Choose a design, edit your storefront, preview and publish.</p>
+            </div>
+            <span className="text-sm font-medium text-violet-700">Open →</span>
+          </div>
+        </Link>
         <Link href="/dashboard/storefront/homepage" className="group">
           <div className="flex h-full min-h-[148px] flex-col justify-between rounded-[26px] border border-violet-100 bg-white/80 p-5 shadow-[0_18px_45px_-30px_rgba(76,29,149,0.35)] transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-[0_22px_50px_-30px_rgba(76,29,149,0.45)]">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-100 text-violet-700 shadow-sm">

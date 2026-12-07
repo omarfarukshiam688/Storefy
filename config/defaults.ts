@@ -1,5 +1,5 @@
 export const defaults = {
-  currency: "USD",
+  currency: "BDT",
   locale: "en",
   timezone: "UTC",
   storefrontPath: "/store",

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Eye, Pencil, Archive, Trash2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { formatCurrency } from '@/lib/currency';
 import type { Product } from '@/types';
 
 interface ProductTableProps {
@@ -27,14 +28,6 @@ const statusVariantMap: Record<
   preorder: 'success',
   backorder: 'error',
 };
-
-function formatPrice(price: number, currency: string) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-  }).format(price);
-}
 
 function availabilityLabel(status: string) {
   if (status === 'in_stock' || status === 'preorder') {
@@ -131,7 +124,7 @@ export function ProductTable({
               </div>
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-sm font-medium">
-                  {formatPrice(product.price, product.currency)}
+                  {formatCurrency(product.price)}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   Sold: {sold}
@@ -278,15 +271,12 @@ export function ProductTable({
                     <td className="px-6 py-4">
                       <div className="flex flex-col">
                         <span className="font-medium">
-                          {formatPrice(product.price, product.currency)}
+                          {formatCurrency(product.price)}
                         </span>
                         {product.compare_at_price !== null &&
                           product.compare_at_price > product.price && (
                             <span className="text-xs text-muted-foreground line-through">
-                              {formatPrice(
-                                product.compare_at_price,
-                                product.currency
-                              )}
+                              {formatCurrency(product.compare_at_price)}
                             </span>
                           )}
                       </div>

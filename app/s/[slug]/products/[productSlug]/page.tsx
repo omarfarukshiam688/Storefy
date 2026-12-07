@@ -11,10 +11,13 @@ import {
   getStorefrontProduct,
   getProductImages,
   getStorefrontCategories,
+  getPrimaryImageUrlsForProducts,
   enrichProductImagesWithUrls,
 } from '@/lib/storefront';
 import { getProductReviews, getProductRatingSummary } from '@/lib/reviews';
 import { ProductReviews } from '@/components/storefront/product-reviews';
+import { getCurrencySymbol } from '@/lib/currency';
+import { platformCanonical } from "@/lib/storefront/urls";
 
 import type { Category } from '@/types';
 
@@ -36,13 +39,44 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
     return { title: 'Product not found' };
   }
 
+  const imageMap = await getPrimaryImageUrlsForProducts(tenant.id, [product.id]);
+  const imageUrl = imageMap.get(product.id) ?? null;
+
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description || product.short_description || undefined,
+    image: imageUrl ? [imageUrl] : undefined,
+    offers: {
+      "@type": "Offer",
+      price: product.price,
+      priceCurrency: product.currency,
+      availability:
+        product.stock_status === "in_stock"
+          ? "https://schema.org/InStock"
+          : product.stock_status === "out_of_stock"
+          ? "https://schema.org/OutOfStock"
+          : "https://schema.org/PreOrder",
+    },
+  };
+
   return {
     title: `${product.name} - ${tenant.name}`,
     description: product.description || product.short_description || `Buy ${product.name} at ${tenant.name}`,
+    alternates: { canonical: platformCanonical(`/s/${slug}/products/${productSlug}`) },
     openGraph: {
       title: `${product.name} - ${tenant.name}`,
       description: product.description || product.short_description || `Buy ${product.name} at ${tenant.name}`,
       type: 'website',
+      url: platformCanonical(`/s/${slug}/products/${productSlug}`),
+      images: imageUrl ? [{ url: imageUrl, alt: product.name }] : undefined,
+    },
+    twitter: {
+      card: imageUrl ? 'summary_large_image' : 'summary',
+      title: `${product.name} - ${tenant.name}`,
+      description: product.description || product.short_description || `Buy ${product.name} at ${tenant.name}`,
+      images: imageUrl ? [imageUrl] : undefined,
     },
   };
 }
@@ -70,17 +104,26 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
   const images = await enrichProductImagesWithUrls(rawImages);
 
-  const currencySymbols: Record<string, string> = {
-    USD: '$',
-    EUR: '€',
-    GBP: '£',
-    BDT: '৳',
-    INR: '₹',
-    PKR: '₨',
-    CAD: 'C$',
-    AUD: 'A$',
+  const symbol = getCurrencySymbol(product.currency);
+
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description || product.short_description || undefined,
+    image: images[0]?.url ? [images[0].url] : undefined,
+    offers: {
+      "@type": "Offer",
+      price: product.price,
+      priceCurrency: product.currency,
+      availability:
+        product.stock_status === "in_stock"
+          ? "https://schema.org/InStock"
+          : product.stock_status === "out_of_stock"
+          ? "https://schema.org/OutOfStock"
+          : "https://schema.org/PreOrder",
+    },
   };
-  const symbol = currencySymbols[product.currency] || product.currency;
 
   const isOutOfStock = product.stock_status === 'out_of_stock';
   const isPreorder = product.stock_status === 'preorder';
@@ -89,7 +132,9 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const category = categories.find((c: Category) => c.id === product.category_id);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <div className="mb-6">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
           <Link href="./products">
@@ -183,7 +228,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
           />
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 

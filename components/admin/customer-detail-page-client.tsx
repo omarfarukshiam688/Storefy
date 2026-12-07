@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { ArrowLeft, Package, Mail, Phone, MapPin, FileText } from 'lucide-react';
 import type { Customer, CustomerStatus, Order, OrderStatus, PaymentStatus } from '@/types';
+import { formatCurrency } from '@/lib/currency';
 
 interface CustomerDetailPageClientProps {
   customer: Customer;
@@ -26,6 +27,7 @@ interface CustomerDetailPageClientProps {
     last_order_at: string | null;
   };
   orders: Order[];
+  tenantCurrency: string;
 }
 
 const STATUS_OPTIONS: { value: CustomerStatus; label: string }[] = [
@@ -50,14 +52,6 @@ const paymentStatusVariantMap: Record<PaymentStatus, 'success' | 'error' | 'info
   refunded: 'brand',
 };
 
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-  }).format(amount);
-}
-
 function formatDate(dateString: string | null) {
   if (!dateString) return '—';
   return new Intl.DateTimeFormat('en-US', {
@@ -77,7 +71,7 @@ function maskEmail(email: string | null): string {
   return `${maskedLocal}@${domain}`;
 }
 
-export function CustomerDetailPageClient({ customer, stats, orders }: CustomerDetailPageClientProps) {
+export function CustomerDetailPageClient({ customer, stats, orders, tenantCurrency }: CustomerDetailPageClientProps) {
   const router = useRouter();
   const [isUpdating, setIsUpdating] = React.useState(false);
   const [isEditing, setIsEditing] = React.useState(false);
@@ -340,7 +334,7 @@ export function CustomerDetailPageClient({ customer, stats, orders }: CustomerDe
                         {order.payment_status.charAt(0).toUpperCase() + order.payment_status.slice(1)}
                       </StatusBadge>
                       <span className="ml-2 text-sm font-semibold">
-                        {formatCurrency(order.subtotal + order.delivery_charge)}
+                        {formatCurrency(order.subtotal + order.delivery_charge, tenantCurrency)}
                       </span>
                     </div>
                   </Link>
@@ -394,7 +388,7 @@ export function CustomerDetailPageClient({ customer, stats, orders }: CustomerDe
               </div>
               <div className="border-t border-border pt-3 flex items-center justify-between">
                 <span className="text-sm font-medium text-slate-600">Total spending</span>
-                <span className="text-lg font-bold tracking-[-0.03em]">{formatCurrency(stats.total_spending)}</span>
+                <span className="text-lg font-bold tracking-[-0.03em]">{formatCurrency(stats.total_spending, tenantCurrency)}</span>
               </div>
               {stats.last_order_at && (
                 <div className="flex items-center justify-between text-sm">

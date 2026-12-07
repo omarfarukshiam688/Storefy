@@ -2,6 +2,7 @@
 
 import type { StorefrontThemeId } from '@/lib/storefront/themes';
 import { STOREFRONT_THEMES } from '@/lib/storefront/themes';
+import { formatCurrency } from '@/lib/currency';
 
 export function ThemePreview({ themeId }: { themeId: StorefrontThemeId }) {
   const theme = STOREFRONT_THEMES.find((t) => t.id === themeId)!;
@@ -378,7 +379,7 @@ export function ThemePreview({ themeId }: { themeId: StorefrontThemeId }) {
                   className="text-xs mt-0.5"
                   style={{ color: accent, fontWeight: 600 }}
                 >
-                  $29.00
+                  {formatCurrency(2900)}
                 </div>
               </div>
             </div>

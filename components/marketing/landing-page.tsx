@@ -31,6 +31,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/currency';
 import type { Plan } from '@/types';
 import { LandingHero } from './landing-hero';
 import {
@@ -363,7 +364,7 @@ function PricingCard({
 
         <div className="mt-5 flex items-baseline gap-1">
           <span className="text-4xl font-extrabold tracking-tight">
-            ৳{plan.price_monthly.toLocaleString(numberLocale)}
+            {formatCurrency(plan.price_monthly)}
           </span>
           <span
             className={cn(

@@ -8,6 +8,7 @@ import { ProductForm } from '@/components/admin/product-form';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft, ImageOff } from 'lucide-react';
+import { formatCurrency } from '@/lib/currency';
 
 export default async function ProductDetailPage({
   params,
@@ -72,9 +73,9 @@ export default async function ProductDetailPage({
           </p>
         </div>
 
-        <div className="rounded-xl border border-border/80 bg-white/70 shadow-sm shadow-black/[0.02] backdrop-blur-sm p-6 lg:p-8">
-          <ProductForm mode="edit" initialData={product} initialImages={imagesWithUrls} categories={categories} />
-        </div>
+          <div className="rounded-xl border border-border/80 bg-white/70 shadow-sm shadow-black/[0.02] backdrop-blur-sm p-6 lg:p-8">
+            <ProductForm mode="edit" initialData={product} initialImages={imagesWithUrls} categories={categories} defaultCurrency="BDT" />
+          </div>
       </div>
     );
   }
@@ -168,14 +169,14 @@ export default async function ProductDetailPage({
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Price</p>
                   <p className="text-sm font-medium">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: product.currency }).format(product.price)}
+                    {formatCurrency(product.price)}
                   </p>
                 </div>
                 {product.compare_at_price !== null && (
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Compare-at price</p>
                     <p className="text-sm line-through text-muted-foreground">
-                      {new Intl.NumberFormat('en-US', { style: 'currency', currency: product.currency }).format(product.compare_at_price)}
+                      {formatCurrency(product.compare_at_price)}
                     </p>
                   </div>
                 )}

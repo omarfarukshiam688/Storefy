@@ -22,6 +22,12 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: '/s/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
     ]
   },
 }

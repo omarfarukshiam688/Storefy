@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useCallback } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { StorefrontUrls } from "@/lib/storefront/urls";
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import type { TenantStorefrontSection, StorefrontSectionKey } from '@/types';
 import { HeroEditor } from './hero-editor';
@@ -216,7 +217,7 @@ export function StorefrontSectionsEditor({ tenantId, tenantSlug, initialSections
             {isSaving ? 'Saving...' : 'Save Changes'}
           </Button>
           <Button asChild variant="outline" size="sm">
-            <a href={`/s/${tenantSlug}`} target="_blank" rel="noopener noreferrer">
+            <a href={StorefrontUrls.home(`/s/${tenantSlug}`)} target="_blank" rel="noopener noreferrer">
               Preview
             </a>
           </Button>

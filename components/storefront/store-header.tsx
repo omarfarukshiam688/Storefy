@@ -8,7 +8,9 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/lib/cart/cart-context';
 import type { Tenant } from '@/types';
+import type { StorefrontThemeConfig } from '@/lib/storefront/themes';
 import { SearchBar } from './search-bar';
+import { StorefrontUrls } from "@/lib/storefront/urls";
 
 interface StoreHeaderProps {
   storeName: string;
@@ -16,9 +18,11 @@ interface StoreHeaderProps {
   primaryColor?: string;
   tenantSlug?: string;
   tenant?: Tenant;
+  themeId?: StorefrontThemeConfig['theme_id'];
+  readOnly?: boolean;
 }
 
-export function StoreHeader({ storeName, logoUrl, primaryColor = '#111111', tenantSlug = '' }: StoreHeaderProps) {
+export function StoreHeader({ storeName, logoUrl, primaryColor = '#111111', tenantSlug = '', themeId, readOnly = false }: StoreHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const pathname = usePathname();
   const { cartCount, openCart } = useCart();
@@ -36,9 +40,11 @@ export function StoreHeader({ storeName, logoUrl, primaryColor = '#111111', tena
     };
   }, [isMenuOpen]);
 
-  const homePath = `/s/${tenantSlug}`;
-  const productsPath = `/s/${tenantSlug}/products`;
-  const cartPath = `/s/${tenantSlug}/cart`;
+  const basePath = `/s/${tenantSlug}`;
+  const homePath = StorefrontUrls.home(basePath);
+  const productsPath = StorefrontUrls.products(basePath);
+  const cartPath = StorefrontUrls.cart(basePath);
+  const darkHeader = themeId === 'circuit-lab' || themeId === 'mode-atelier';
 
   const navLinks = [
     { href: homePath, label: 'Home' },
@@ -58,7 +64,7 @@ export function StoreHeader({ storeName, logoUrl, primaryColor = '#111111', tena
   } as React.CSSProperties;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur-xl" style={headerStyle}>
+    <header data-store-theme={themeId} className={`sticky top-0 z-40 border-b border-slate-200/70 backdrop-blur-xl ${themeId === 'circuit-lab' ? 'bg-[#0d1423] text-white' : themeId === 'mode-atelier' ? 'bg-[#171717] text-white' : 'bg-white/95'}`} style={headerStyle}>
       <div className="mx-auto hidden max-w-6xl items-center justify-between px-4 py-3 sm:px-6 md:flex lg:px-8">
         <Link
           href={homePath}
@@ -75,7 +81,7 @@ export function StoreHeader({ storeName, logoUrl, primaryColor = '#111111', tena
               <Store className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
           )}
-          <span className="text-lg font-semibold tracking-[-0.03em] text-slate-900 sm:text-xl">
+          <span className={`text-lg font-semibold tracking-[-0.03em] sm:text-xl ${darkHeader ? 'text-white' : 'text-slate-900'}`}>
             {storeName}
           </span>
         </Link>
@@ -89,18 +95,18 @@ export function StoreHeader({ storeName, logoUrl, primaryColor = '#111111', tena
                 'text-sm font-medium transition-all',
                 isActive(link.href)
                   ? 'text-[var(--brand-primary,theme(colors.violet.700))]'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : darkHeader ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
               )}
             >
               {link.label}
             </Link>
           ))}
-          <Button
+          {!readOnly && <Button
             variant="ghost"
             size="icon"
             onClick={openCart}
             aria-label="Open cart"
-            className="relative"
+            className={`relative ${darkHeader ? 'text-white hover:bg-white/10 hover:text-white' : ''}`}
           >
             <ShoppingCart className="h-5 w-5" />
             {cartCount > 0 && (
@@ -108,21 +114,21 @@ export function StoreHeader({ storeName, logoUrl, primaryColor = '#111111', tena
                 {cartCount > 99 ? '99+' : cartCount}
               </span>
             )}
-          </Button>
+          </Button>}
         </nav>
 
       </div>
 
       <div className="flex h-[64px] items-center gap-2 px-3 md:hidden">
-          <Button
+          {!readOnly && <Button
             variant="ghost"
             size="icon"
             onClick={() => setIsMenuOpen(true)}
             aria-label="Open menu"
             className="h-11 w-10 shrink-0"
           >
-            <Menu className="h-7 w-7 text-slate-800" />
-          </Button>
+            <Menu className={`h-7 w-7 ${darkHeader ? 'text-white' : 'text-slate-800'}`} />
+          </Button>}
           <SearchBar
             tenantSlug={tenantSlug}
             placeholder="Search Products, Brands & More..."
@@ -134,9 +140,9 @@ export function StoreHeader({ storeName, logoUrl, primaryColor = '#111111', tena
             size="icon"
             onClick={openCart}
             aria-label="Open cart"
-            className="relative h-11 w-11"
+            className={`relative h-11 w-11 ${darkHeader ? 'text-white hover:bg-white/10 hover:text-white' : ''}`}
           >
-            <ShoppingCart className="h-7 w-7 text-slate-800" />
+            <ShoppingCart className={`h-7 w-7 ${darkHeader ? 'text-white' : 'text-slate-800'}`} />
             {cartCount > 0 && (
               <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white ring-2 ring-white">
                 {cartCount > 99 ? '99+' : cartCount}

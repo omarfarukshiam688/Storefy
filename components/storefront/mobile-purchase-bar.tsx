@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useCart } from '@/lib/cart/cart-context';
 import type { Product } from '@/types';
+import { StorefrontUrls } from "@/lib/storefront/urls";
 
 export function MobilePurchaseBar({
   product,
@@ -31,7 +32,7 @@ export function MobilePurchaseBar({
   const handleBuyNow = () => {
     if (unavailable) return;
     addToCart(product, 1, imageUrl);
-    router.push(`/s/${tenantSlug}/checkout`);
+    router.push(StorefrontUrls.checkout(`/s/${tenantSlug}`));
   };
 
   return (

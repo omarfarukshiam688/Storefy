@@ -41,6 +41,10 @@ Multi-tenant SaaS platform that gives small businesses their own professional on
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md).
 
+## Storefront themes
+
+Tenant admins can choose from eight fixed storefront themes, edit a tenant-scoped draft, preview it privately, and publish it without replacing the current live storefront until publication. Theme drafts and published snapshots are stored separately from the legacy storefront section/settings records; public storefront rendering uses the published snapshot when present and retains the legacy renderer otherwise. Apply the additive migration `supabase/migrations/084_storefront_theme_drafts.sql` before enabling the theme editor.
+
 ## Payment status
 
 Trusted server-side subscription payment creation and Super Admin manual payment verification are implemented. Automated gateway session creation, callback/IPN handling, server-to-server validation, and automated settlement are **not** yet implemented (see `docs/architecture/PAYMENT_SETTLEMENT_ARCHITECTURE.md`).

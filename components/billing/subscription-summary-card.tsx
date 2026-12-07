@@ -5,10 +5,11 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Button } from '@/components/ui/button';
 import {
   Clock,
-  DollarSign,
   AlertTriangle,
   CheckCircle2,
+  DollarSign,
 } from 'lucide-react';
+import { formatCurrency } from '@/lib/currency';
 import { formatDateISO } from '@/lib/billing/format-currency';
 import { deriveSubscriptionState } from '@/lib/billing/subscription-state';
 import type { Subscription, Plan } from '@/types';
@@ -99,7 +100,7 @@ export function SubscriptionSummaryCard({ subscription, plan, isStaff, isSuspend
           <div>
             <CardTitle className="text-2xl font-black tracking-tight">{planName}</CardTitle>
             <p className="text-sm text-slate-600">
-              {monthlyPrice > 0 ? `৳${monthlyPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Free'} / month
+              {monthlyPrice > 0 ? `${formatCurrency(monthlyPrice)}/month` : 'Free / month'}
             </p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-700">

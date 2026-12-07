@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { submitDocumentationFeedback } from '@/lib/resource-center';
-import { documentationFeedbackSchema } from '@/lib/validation/resource-center';
+import { z } from 'zod';
+
+const feedbackSchema = z.object({
+  article_id: z.string().uuid('Invalid article ID'),
+  is_helpful: z.boolean(),
+});
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const validated = documentationFeedbackSchema.safeParse(body);
+    const validated = feedbackSchema.safeParse(body);
 
     if (!validated.success) {
       return NextResponse.json(

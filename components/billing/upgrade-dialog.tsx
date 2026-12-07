@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { formatCurrency } from '@/lib/currency';
 import type { Plan } from '@/types';
 
 interface UpgradeDialogProps {
@@ -133,7 +134,7 @@ export function UpgradeDialog({
               )}
               {result.amount !== null && (
                 <p className="mt-1 text-xs text-emerald-700">
-                  Prorated amount: ৳{result.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  Prorated amount: {formatCurrency(result.amount)}
                 </p>
               )}
               {result.idempotent && (

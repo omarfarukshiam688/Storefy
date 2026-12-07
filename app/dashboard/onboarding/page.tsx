@@ -23,9 +23,8 @@ export default function OnboardingPage() {
 
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
-  const [slugAvailable, setSlugAvailable] = React.useState<boolean | null>(
-    false
-  );
+  const [slugAvailable, setSlugAvailable] = React.useState<boolean | null>(false);
+
   const [defaultPlanId, setDefaultPlanId] = React.useState<string | null>(null);
   const [planError, setPlanError] = React.useState<string | null>(null);
 
@@ -75,9 +74,7 @@ export default function OnboardingPage() {
     }
 
     try {
-      const response = await fetch(
-        `/api/tenants/check-slug?slug=${encodeURIComponent(slug)}`
-      );
+      const response = await fetch(`/api/tenants/check-slug?slug=${encodeURIComponent(slug)}`);
       const data = await response.json();
       setSlugAvailable(data.available);
     } catch (error) {
@@ -102,14 +99,14 @@ export default function OnboardingPage() {
       const rawData = {
         name: formData.get('name') as string,
         slug: (formData.get('slug') as string).toLowerCase(),
-        plan_id: defaultPlanId,
       };
 
       const validated = createTenantSchema.safeParse(rawData);
       if (!validated.success) {
         const fieldErrors: Record<string, string> = {};
         for (const issue of validated.error.issues) {
-          fieldErrors[issue.path[0] as string] = issue.message;
+          const field = issue.path[0] as keyof typeof rawData;
+          fieldErrors[field] = issue.message;
         }
         setErrors(fieldErrors);
         setIsSubmitting(false);
@@ -162,12 +159,8 @@ export default function OnboardingPage() {
               <Store className="h-6 w-6" />
             </div>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight mb-2">
-            Unable to load plans
-          </h1>
-          <p className="text-sm text-muted-foreground mb-6">
-            {planError}
-          </p>
+          <h1 className="text-2xl font-semibold text-slate-950">Unable to load plans</h1>
+          <p className="text-sm text-muted-foreground mb-6">{planError}</p>
           <Button
             onClick={() => {
               setPlanError(null);
@@ -192,8 +185,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      {/* Header */}
+    <div className="mx-auto max-w-6xl">
       <div className="mb-10 text-center">
         <div className="flex justify-center mb-4">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
@@ -207,10 +199,7 @@ export default function OnboardingPage() {
           Let&apos;s create your online store in a few quick steps
         </p>
       </div>
-
-      {/* Form */}
       <form onSubmit={onSubmit} className="space-y-6">
-        {/* Store Name */}
         <div className="space-y-2.5">
           <Label htmlFor="name" className="text-sm font-semibold">
             Store name
@@ -229,8 +218,6 @@ export default function OnboardingPage() {
             </p>
           )}
         </div>
-
-        {/* Store Slug */}
         <div className="space-y-2.5">
           <Label htmlFor="slug" className="text-sm font-semibold">
             Store URL slug
@@ -243,9 +230,6 @@ export default function OnboardingPage() {
               placeholder="e.g., my-awesome-store"
               disabled={isSubmitting}
               className="h-11 px-4 text-base"
-              onChange={(e) =>
-                checkSlugAvailability(e.target.value.toLowerCase())
-              }
             />
             {slugAvailable === true && (
               <p className="text-xs text-emerald-600 font-medium">
@@ -257,23 +241,19 @@ export default function OnboardingPage() {
                 Slug already taken
               </p>
             )}
+            {errors.slug && (
+              <p className="text-sm font-medium text-destructive">
+                {errors.slug}
+              </p>
+            )}
           </div>
-          {errors.slug && (
-            <p className="text-sm font-medium text-destructive">
-              {errors.slug}
-            </p>
-          )}
         </div>
-
-        {/* Info text */}
         <div className="rounded-xl border border-sky-200 bg-sky-50/80 p-4">
           <p className="text-sm text-sky-900">
             You can customize your store name and settings anytime from the
             admin dashboard.
           </p>
         </div>
-
-        {/* Submit */}
         <Button
           type="submit"
           className="w-full h-11 text-base font-semibold"

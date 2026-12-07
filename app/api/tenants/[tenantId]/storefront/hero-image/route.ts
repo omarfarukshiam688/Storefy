@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { requireTenantAdmin } from '@/lib/auth/tenant';
 import {
   uploadStoreAssetFile,
@@ -17,7 +18,15 @@ import {
   adjustTenantInternalStorageUsage,
 } from '@/lib/storage';
 import { updateStorefrontSection } from '@/lib/storefront/config';
+import { getPublishedThemeConfig } from '@/lib/storefront/theme-config';
 import { handleAuthError } from '@/lib/auth/errors';
+
+const cropSchema = z.object({
+  crop_x: z.number().min(-1).max(1).optional(),
+  crop_y: z.number().min(-1).max(1).optional(),
+  crop_scale: z.number().min(0.5).max(5).optional(),
+  crop_rotation: z.number().int().min(0).max(270).optional(),
+}).optional();
 
 export async function POST(
   req: NextRequest,
@@ -26,12 +35,20 @@ export async function POST(
   try {
     const { tenantId } = await params;
     await requireTenantAdmin(tenantId);
+    if (await getPublishedThemeConfig(tenantId)) {
+      return NextResponse.json({ error: 'Published storefront images must be changed through the theme draft editor' }, { status: 409 });
+    }
 
     const formData = await req.formData();
     const file = formData.get('file');
+    const cropData = cropSchema.safeParse(formData.get('crop') ? JSON.parse(formData.get('crop') as string) : undefined);
 
     if (!file || !(file instanceof File)) {
       return NextResponse.json({ error: 'File is required' }, { status: 400 });
+    }
+
+    if (!cropData.success) {
+      return NextResponse.json({ error: 'Invalid crop data' }, { status: 400 });
     }
 
     if (file.size === 0) {
@@ -85,6 +102,7 @@ export async function POST(
         file_size: file.size,
         mime_type: detected.mimeType,
         original_filename: sanitizeOriginalFilename(file.name),
+        crop: cropData.data,
       });
     } catch (recordError) {
       await deleteStoreAssetFile(storagePath);
@@ -126,6 +144,7 @@ export async function POST(
       success: true,
       image_path: storagePath,
       signed_url: signedUrl,
+      crop: cropData.data,
       section,
       ...(replaceWarning ? { warning: replaceWarning } : {}),
     });
@@ -144,6 +163,9 @@ export async function DELETE(
   try {
     const { tenantId } = await params;
     await requireTenantAdmin(tenantId);
+    if (await getPublishedThemeConfig(tenantId)) {
+      return NextResponse.json({ error: 'Published storefront images must be changed through the theme draft editor' }, { status: 409 });
+    }
 
     const { searchParams } = new URL(req.url);
     const imagePath = searchParams.get('image_path');

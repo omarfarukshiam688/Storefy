@@ -1,24 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSuperAdmin } from '@/lib/auth/tenant';
 import {
-  listDocumentationCategories,
-  createDocumentationCategory,
+  listDocumentationSections,
+  createDocumentationSection,
 } from '@/lib/resource-center';
-import { createDocumentationCategorySchema } from '@/lib/validation/resource-center';
+import { createDocumentationSectionSchema } from '@/lib/validation/resource-center';
 import { handleAuthError } from '@/lib/auth/errors';
 
 export async function GET() {
   try {
     await requireSuperAdmin();
 
-    const categories = await listDocumentationCategories(true);
+    const sections = await listDocumentationSections(true);
 
-    return NextResponse.json({ categories });
+    return NextResponse.json({ sections });
   } catch (error) {
     const authResponse = handleAuthError(error);
     if (authResponse) return authResponse;
-    console.error('Failed to fetch documentation categories:', error);
-    return NextResponse.json({ error: 'Failed to fetch documentation categories' }, { status: 500 });
+    console.error('Failed to fetch documentation sections:', error);
+    return NextResponse.json({ error: 'Failed to fetch documentation sections' }, { status: 500 });
   }
 }
 
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     await requireSuperAdmin();
 
     const body = await req.json();
-    const validated = createDocumentationCategorySchema.safeParse(body);
+    const validated = createDocumentationSectionSchema.safeParse(body);
 
     if (!validated.success) {
       return NextResponse.json(
@@ -36,12 +36,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const category = await createDocumentationCategory(validated.data);
-    return NextResponse.json(category, { status: 201 });
+    const section = await createDocumentationSection(validated.data);
+    return NextResponse.json(section, { status: 201 });
   } catch (error) {
     const authResponse = handleAuthError(error);
     if (authResponse) return authResponse;
-    console.error('Failed to create documentation category:', error);
-    return NextResponse.json({ error: 'Failed to create documentation category' }, { status: 500 });
+    console.error('Failed to create documentation section:', error);
+    return NextResponse.json({ error: 'Failed to create documentation section' }, { status: 500 });
   }
 }

@@ -15,7 +15,7 @@ export const updateDocumentationSectionSchema = createDocumentationSectionSchema
 export type UpdateDocumentationSectionInput = z.infer<typeof updateDocumentationSectionSchema>;
 
 export const createDocumentationPageSchema = z.object({
-  section_id: z.string().uuid('Invalid section ID'),
+  category_id: z.string().uuid('Invalid section ID'),
   title: z.string().min(1, 'Title is required').max(255, 'Title must be 255 characters or less'),
   slug: z.string().min(1, 'Slug is required').max(255, 'Slug must be 255 characters or less').regex(/^[a-z0-9-]+$/, 'Slug can only contain lowercase letters, numbers, and hyphens'),
   content: z.string().min(1, 'Content is required').max(50000, 'Content must be 50,000 characters or less'),

@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { formatCurrency } from '@/lib/currency';
 import type { Plan, Subscription } from '@/types';
 
 interface DowngradeDialogProps {
@@ -137,7 +138,7 @@ export function DowngradeDialog({
             <div className="flex justify-between items-baseline">
               <span className="text-sm text-muted-foreground">Downgrade amount</span>
               <span className="text-sm font-bold text-slate-900">
-                ৳0.00
+                {formatCurrency(0)}
               </span>
             </div>
           </div>

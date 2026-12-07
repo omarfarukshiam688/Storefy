@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { StorefrontUrls } from "@/lib/storefront/urls";
 
 interface SearchBarProps {
   className?: string;
@@ -34,9 +35,9 @@ export function SearchBar({ className, tenantSlug, placeholder = 'Search product
       } else {
         params.delete('q');
       }
-      if (tenantSlug && window.location.pathname === `/s/${tenantSlug}`) {
+      if (tenantSlug && window.location.pathname === StorefrontUrls.home(`/s/${tenantSlug}`)) {
         if (value.trim()) {
-          router.replace(`/s/${tenantSlug}/products?q=${encodeURIComponent(value.trim())}`, { scroll: false });
+          router.replace(`${StorefrontUrls.products(`/s/${tenantSlug}`)}?q=${encodeURIComponent(value.trim())}`, { scroll: false });
         }
         return;
       }

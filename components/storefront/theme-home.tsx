@@ -8,6 +8,7 @@ import { getStoreReviews } from '@/lib/reviews';
 import { ProductGrid } from '@/components/storefront/product-grid';
 import type { StorefrontThemeConfig } from '@/lib/storefront/themes';
 import type { Tenant } from '@/types';
+import { StorefrontUrls } from "@/lib/storefront/urls";
 
 function ThemeHero({
   themeId,
@@ -39,7 +40,7 @@ function ThemeHero({
     </div>
   );
   const shop = () => (
-    <Link href={destination === './products' || destination === '/products' || !destination ? `/s/${slug}/products` : destination} className="inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold text-white" style={{ backgroundColor: 'var(--brand-primary)' }}>
+    <Link href={destination === './products' || destination === '/products' || !destination ? StorefrontUrls.products(`/s/${slug}`) : destination} className="inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold text-white" style={{ backgroundColor: 'var(--brand-primary)' }}>
       {cta || 'Explore products'}
     </Link>
   );
@@ -111,7 +112,7 @@ export async function ThemeHome({
                 {categories.map((category) => (
                   <Link
                     key={category.id}
-                    href={`/s/${tenant.slug}/categories/${category.slug}`}
+                    href={StorefrontUrls.categories(`/s/${tenant.slug}`, category.slug)}
                     className={`min-h-28 p-5 text-lg font-semibold text-slate-900 transition hover:-translate-y-0.5 ${
                       config.theme_id === 'sugar-studio' ? 'rounded-[2rem] bg-[#fae4d7]'
                         : config.theme_id === 'hearth-table' ? 'rounded-t-[3rem] bg-[#e6eadf]'
@@ -136,7 +137,7 @@ export async function ThemeHome({
               <div className="mx-auto max-w-6xl">
                 <div className="mb-6 flex items-end justify-between gap-4">
                   <div><p className="mb-2 text-xs font-semibold uppercase tracking-[.2em] text-[var(--brand-primary)]">Store catalog</p><h2 className="text-3xl font-bold tracking-tight text-slate-950">{section.heading}</h2>{section.body && <p className="mt-2 text-slate-600">{section.body}</p>}</div>
-                  {products.length > 0 && <Link href={`/s/${tenant.slug}/products`} className="text-sm font-semibold text-[var(--brand-primary)]">View all</Link>}
+                  {products.length > 0 && <Link href={StorefrontUrls.products(`/s/${tenant.slug}`)} className="text-sm font-semibold text-[var(--brand-primary)]">View all</Link>}
                 </div>
                 {products.length > 0
                   ? <ProductGrid products={products} imageUrls={imageUrls} tenantSlug={tenant.slug} readOnly={preview} themeId={config.theme_id} />

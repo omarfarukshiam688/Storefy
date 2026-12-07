@@ -17,6 +17,7 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/currency';
 
 export default async function DashboardPage() {
   await requireAuthUser();
@@ -27,9 +28,11 @@ export default async function DashboardPage() {
     redirect('/dashboard/onboarding');
   }
 
-  const tenantId = context.activeTenant.id;
+  const tenant = context.activeTenant;
+  const tenantId = tenant.id;
   const displayName = context.profile.name ?? 'User';
-  const storeName = context.activeTenant.name;
+  const storeName = tenant.name;
+  const tenantCurrency = (tenant.settings as Record<string, unknown> | null)?.currency as string | undefined || 'BDT';
 
   const [stats, recentOrders, resourceUsage] = await Promise.all([
     getDashboardStats(tenantId),
@@ -157,7 +160,7 @@ export default async function DashboardPage() {
               </h2>
             </div>
           </div>
-          <DashboardRecentOrders orders={recentOrders} />
+          <DashboardRecentOrders orders={recentOrders} tenantCurrency={tenantCurrency} />
         </div>
 
         <div className="space-y-4">
@@ -179,11 +182,7 @@ export default async function DashboardPage() {
                   Total Revenue
                 </p>
                 <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                  {new Intl.NumberFormat('en-US', {
-                    style: 'currency',
-                    currency: 'USD',
-                    minimumFractionDigits: 2,
-                  }).format(stats.totalRevenue)}
+                  {formatCurrency(stats.totalRevenue, tenantCurrency)}
                 </p>
               </div>
             </div>
@@ -201,11 +200,7 @@ export default async function DashboardPage() {
                   Avg. order value
                 </span>
                 <span className="text-sm font-semibold text-slate-900">
-                  {new Intl.NumberFormat('en-US', {
-                    style: 'currency',
-                    currency: 'USD',
-                    minimumFractionDigits: 2,
-                  }).format(averageOrderValue)}
+                  {formatCurrency(averageOrderValue, tenantCurrency)}
                 </span>
               </div>
             </div>

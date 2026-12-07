@@ -6,17 +6,7 @@ import { Button } from '@/components/ui/button';
 import { CartItemComponent } from '@/components/storefront/cart-item';
 import { EmptyState } from '@/components/storefront/empty-state';
 import { Trash2, ArrowRight } from 'lucide-react';
-
-const currencySymbols: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  BDT: '৳',
-  INR: '₹',
-  PKR: '₨',
-  CAD: 'C$',
-  AUD: 'A$',
-};
+import { getCurrencySymbol } from '@/lib/currency';
 
 export default function CartPageClient({ tenantSlug }: { tenantSlug: string }) {
   const { items, clearCart, subtotal } = useCart();
@@ -40,8 +30,8 @@ export default function CartPageClient({ tenantSlug }: { tenantSlug: string }) {
     );
   }
 
-  const currency = items[0]?.currency || 'USD';
-  const symbol = currencySymbols[currency] || currency;
+  const currency = items[0]?.currency || 'BDT';
+  const symbol = getCurrencySymbol(currency);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">

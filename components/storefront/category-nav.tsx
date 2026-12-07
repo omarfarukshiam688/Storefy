@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
+import { StorefrontUrls } from "@/lib/storefront/urls";
 
 interface CategoryNavProps {
   categories: Category[];
@@ -24,7 +25,7 @@ export function CategoryNav({ categories, tenantSlug }: CategoryNavProps) {
   return (
     <div className="flex flex-wrap gap-2">
       <Link
-        href={basePath}
+        href={StorefrontUrls.home(basePath)}
         className={cn(
           'inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-all',
           !activeCategoryId

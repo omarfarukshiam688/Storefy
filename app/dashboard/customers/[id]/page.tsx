@@ -14,16 +14,19 @@ export default async function CustomerDetailPage({ params }: CustomerDetailPageP
     redirect('/dashboard/onboarding');
   }
 
+  const tenant = context.activeTenant;
   const { id } = await params;
-  const customer = await getCustomer(context.activeTenant.id, id);
-  const stats = await getCustomerStats(context.activeTenant.id, id);
-  const ordersResult = await getCustomerOrders(context.activeTenant.id, id, { page: 1, page_size: 10 });
+  const customer = await getCustomer(tenant.id, id);
+  const stats = await getCustomerStats(tenant.id, id);
+  const ordersResult = await getCustomerOrders(tenant.id, id, { page: 1, page_size: 10 });
+  const tenantCurrency = (tenant.settings as Record<string, unknown> | null)?.currency as string | undefined || 'BDT';
 
   return (
     <CustomerDetailPageClient
       customer={customer}
       stats={stats}
       orders={ordersResult.orders}
+      tenantCurrency={tenantCurrency}
     />
   );
 }

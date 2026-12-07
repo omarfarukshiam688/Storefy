@@ -10,6 +10,6 @@ on conflict (lower(name)) do nothing;
 
 insert into public.tenants (name, slug, subdomain, settings, plan_id)
 values
-  ('Amar Shopno', 'amarshopno', 'amarshopno', '{"currency": "USD", "locale": "en", "timezone": "UTC"}'::jsonb,
+  ('Amar Shopno', 'amarshopno', 'amarshopno', '{"currency": "BDT", "locale": "en", "timezone": "UTC"}'::jsonb,
    (select id from public.plans where lower(name) = 'free'))
 on conflict (slug) do nothing;

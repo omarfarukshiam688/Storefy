@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { DailyMetric, StatusDistribution, ProductPerformance } from '@/lib/analytics';
 import { format } from 'date-fns';
+import { formatCurrency } from '@/lib/currency';
 
 const CHART_COLORS = {
   violet: '#8b5cf6',
@@ -43,15 +44,6 @@ const STATUS_COLORS: Record<string, string> = {
   delivered: CHART_COLORS.emerald,
   cancelled: CHART_COLORS.rose,
 };
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
 
 function formatShortDate(dateStr: string): string {
   try {
@@ -90,7 +82,7 @@ interface ChartTooltipProps {
     dataKey: string;
   }>;
   label?: string;
-  currency?: boolean;
+  currency?: string;
 }
 
 function ChartTooltip({ active, payload, label, currency }: ChartTooltipProps) {
@@ -104,7 +96,7 @@ function ChartTooltip({ active, payload, label, currency }: ChartTooltipProps) {
           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
           <span className="text-xs text-slate-600 capitalize">{entry.name}</span>
           <span className="text-sm font-semibold text-slate-900 ml-auto">
-            {entry.dataKey === 'revenue' || currency ? formatCurrency(entry.value) : entry.value.toLocaleString()}
+            {entry.dataKey === 'revenue' || currency ? formatCurrency(entry.value, currency ?? 'BDT') : entry.value.toLocaleString()}
           </span>
         </div>
       ))}
@@ -154,9 +146,10 @@ export function EmptyChart({ title, description }: EmptyChartProps) {
 interface RevenueTrendChartProps {
   data: DailyMetric[];
   isLoading?: boolean;
+  tenantCurrency: string;
 }
 
-export function RevenueTrendChart({ data, isLoading }: RevenueTrendChartProps) {
+export function RevenueTrendChart({ data, isLoading, tenantCurrency }: RevenueTrendChartProps) {
   if (isLoading) {
     return (
       <div className="rounded-[24px] border border-violet-100 bg-white/80 p-5 shadow-[0_18px_45px_-30px_rgba(76,29,149,0.35)]">
@@ -200,10 +193,10 @@ export function RevenueTrendChart({ data, isLoading }: RevenueTrendChartProps) {
                 tick={{ fontSize: 11, fill: '#94a3b8' }}
                 tickLine={false}
                 axisLine={{ stroke: '#e2e8f0' }}
-                tickFormatter={(val) => `$${val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}`}
+                tickFormatter={(val) => formatCurrency(val, tenantCurrency).replace(/\.00$/, '')}
                 width={45}
               />
-              <Tooltip content={<ChartTooltip currency />} />
+              <Tooltip content={<ChartTooltip currency={tenantCurrency} />} />
               <Area
                 type="monotone"
                 dataKey="revenue"
@@ -232,9 +225,10 @@ export function RevenueTrendChart({ data, isLoading }: RevenueTrendChartProps) {
 interface OrderTrendChartProps {
   data: DailyMetric[];
   isLoading?: boolean;
+  tenantCurrency: string;
 }
 
-export function OrderTrendChart({ data, isLoading }: OrderTrendChartProps) {
+export function OrderTrendChart({ data, isLoading, tenantCurrency }: OrderTrendChartProps) {
   if (isLoading) {
     return (
       <div className="rounded-[24px] border border-violet-100 bg-white/80 p-5 shadow-[0_18px_45px_-30px_rgba(76,29,149,0.35)]">
@@ -276,7 +270,7 @@ export function OrderTrendChart({ data, isLoading }: OrderTrendChartProps) {
                 allowDecimals={false}
                 width={35}
               />
-              <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(139, 92, 246, 0.06)' }} />
+              <Tooltip content={<ChartTooltip currency={tenantCurrency} />} cursor={{ fill: 'rgba(139, 92, 246, 0.06)' }} />
               <Bar dataKey="orders" name="Orders" fill="url(#orderBarGradient)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -499,9 +493,10 @@ export function CompletedVsCancelledChart({ completed, cancelled, isLoading }: C
 interface TopProductsTableProps {
   products: ProductPerformance[];
   isLoading?: boolean;
+  tenantCurrency: string;
 }
 
-export function TopProductsTable({ products, isLoading }: TopProductsTableProps) {
+export function TopProductsTable({ products, isLoading, tenantCurrency }: TopProductsTableProps) {
   if (isLoading) {
     return (
       <div className="rounded-[24px] border border-violet-100 bg-white/80 p-5 shadow-[0_18px_45px_-30px_rgba(76,29,149,0.35)]">
@@ -557,7 +552,7 @@ export function TopProductsTable({ products, isLoading }: TopProductsTableProps)
                     </td>
                     <td className="px-4 py-3 text-right">
                       <span className="text-sm font-semibold text-slate-900">
-                        {formatCurrency(product.revenue)}
+                        {formatCurrency(product.revenue, tenantCurrency)}
                       </span>
                     </td>
                   </tr>
@@ -579,7 +574,7 @@ export function TopProductsTable({ products, isLoading }: TopProductsTableProps)
                 </div>
                 <div className="flex items-center justify-between mt-3 ml-10">
                   <span className="text-xs text-slate-500">{product.orders} orders</span>
-                  <span className="text-sm font-semibold text-slate-900">{formatCurrency(product.revenue)}</span>
+                  <span className="text-sm font-semibold text-slate-900">{formatCurrency(product.revenue, tenantCurrency)}</span>
                 </div>
               </div>
             ))}

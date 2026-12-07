@@ -1,14 +1,7 @@
 import Link from 'next/link';
 import { StatusBadge } from '@/components/ui/status-badge';
 import type { RecentOrder } from '@/lib/dashboard';
-
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-  }).format(amount);
-}
+import { formatCurrency } from '@/lib/currency';
 
 function formatDate(dateString: string) {
   return new Intl.DateTimeFormat('en-US', {
@@ -43,9 +36,10 @@ const paymentStatusVariantMap: Record<string, 'success' | 'error' | 'info' | 'wa
 
 interface DashboardRecentOrdersProps {
   orders: RecentOrder[];
+  tenantCurrency: string;
 }
 
-export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
+export function DashboardRecentOrders({ orders, tenantCurrency }: DashboardRecentOrdersProps) {
   if (orders.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 p-8 text-center">
@@ -81,7 +75,7 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
               </div>
               <div className="text-right">
                 <p className="text-sm font-semibold text-slate-900">
-                  {formatCurrency(order.subtotal + order.delivery_charge)}
+                  {formatCurrency(order.subtotal + order.delivery_charge, tenantCurrency)}
                 </p>
               </div>
             </div>
@@ -146,9 +140,9 @@ export function DashboardRecentOrders({ orders }: DashboardRecentOrdersProps) {
                     <span className="text-sm text-slate-500">{formatDate(order.created_at)}</span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className="font-medium text-slate-900">
-                      {formatCurrency(order.subtotal + order.delivery_charge)}
-                    </span>
+                  <span className="font-medium text-slate-900">
+                    {formatCurrency(order.subtotal + order.delivery_charge, tenantCurrency)}
+                  </span>
                   </td>
                   <td className="px-6 py-4">
                     <StatusBadge variant={paymentStatusVariantMap[order.payment_status]}>

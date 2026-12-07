@@ -5,23 +5,14 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { checkoutCustomerSchema, type CheckoutCustomerInput } from '@/lib/validation/checkout';
 import { Button } from '@/components/ui/button';
+import { StorefrontUrls } from "@/lib/storefront/urls";
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCart } from '@/lib/cart/cart-context';
 import { toast } from 'sonner';
 import { Loader2, ArrowLeft, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
-
-const currencySymbols: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  BDT: '৳',
-  INR: '₹',
-  PKR: '₨',
-  CAD: 'C$',
-  AUD: 'A$',
-};
+import { getCurrencySymbol } from '@/lib/currency';
 
 export default function CheckoutForm({ tenantSlug, onSuccess }: {
   tenantSlug: string;
@@ -82,15 +73,15 @@ export default function CheckoutForm({ tenantSlug, onSuccess }: {
           <h3 className="mt-4 text-lg font-semibold text-slate-900">Your cart is empty</h3>
           <p className="mt-2 max-w-sm text-sm text-slate-600">Add some products before checking out.</p>
           <Button className="mt-6" asChild>
-            <Link href={`/s/${tenantSlug}/products`}>Continue shopping</Link>
+            <Link href={StorefrontUrls.products(`/s/${tenantSlug}`)}>Continue shopping</Link>
           </Button>
         </div>
       </div>
     );
   }
 
-  const currency = items[0]?.currency || 'USD';
-  const symbol = currencySymbols[currency] || currency;
+  const currency = items[0]?.currency || 'BDT';
+  const symbol = getCurrencySymbol(currency);
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-8 lg:grid-cols-5">
@@ -168,7 +159,7 @@ export default function CheckoutForm({ tenantSlug, onSuccess }: {
             Place Order
           </Button>
           <Button type="button" variant="ghost" asChild>
-            <Link href={`/s/${tenantSlug}/cart`}>
+            <Link href={StorefrontUrls.cart(`/s/${tenantSlug}`)}>
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to cart
             </Link>

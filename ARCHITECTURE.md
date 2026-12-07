@@ -157,6 +157,15 @@ Avoid the reverse.
 - Storage paths namespaced by tenant
 - Authorization based on tenant membership + role, not global profile role
 
+## Storefront Themes
+
+- Fixed theme definitions and validated content fields live in `lib/storefront/themes.ts`.
+- Tenant storefront drafts and published snapshots are separate in `tenant_storefront_configs`; authenticated clients can read only their own rows, while writes are performed by server routes after `requireTenantAdmin`.
+- Publishing uses the tenant-checked database RPC `publish_tenant_storefront_config` to copy a complete draft into its published snapshot atomically; it merges untouched contact/branding fields from newer Store Settings values using the draft's base-settings snapshot.
+- `/s/[slug]` renders only the published theme snapshot; stores without one continue using their existing section/settings renderer.
+- Private preview routes are under the authenticated dashboard and render the draft without granting public preview access.
+- Theme image uploads are staged under tenant-specific `store-assets` paths and are not allowed to replace legacy live hero/about assets.
+
 ## Important Rules
 
 1. Never trust frontend filtering for tenant isolation.

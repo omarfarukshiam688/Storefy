@@ -7,23 +7,10 @@ import { Button } from '@/components/ui/button';
 import { useCart } from '@/lib/cart/cart-context';
 import { CartItemComponent } from './cart-item';
 import { cn } from '@/lib/utils';
-
-const currencySymbols: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  BDT: '৳',
-  INR: '₹',
-  PKR: '₨',
-  CAD: 'C$',
-  AUD: 'A$',
-};
+import { StorefrontUrls } from "@/lib/storefront/urls";
 
 export function CartDrawer() {
-  const { items, isCartOpen, closeCart, clearCart, subtotal, tenantSlug } = useCart();
-
-  const currency = items[0]?.currency || 'USD';
-  const symbol = currencySymbols[currency] || currency;
+  const { items, isCartOpen, closeCart, clearCart, tenantSlug } = useCart();
 
   return (
     <div
@@ -92,17 +79,10 @@ export function CartDrawer() {
         </div>
 
         {items.length > 0 && (
-          <div className="border-t border-slate-200/70 p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-600">Subtotal</span>
-              <span className="text-xl font-bold tracking-[-0.03em]">
-                {symbol}{subtotal.toFixed(2)}
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">Shipping and taxes calculated at checkout</p>
+          <div className="border-t border-slate-200/70 p-5">
             <div className="grid gap-2">
               <Button className="w-full" size="lg" asChild>
-                <Link href={`/s/${tenantSlug}/checkout`} onClick={closeCart}>
+                <Link href={StorefrontUrls.checkout(`/s/${tenantSlug}`)} onClick={closeCart}>
                   Checkout
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/currency';
 import { UpgradeDialog } from './upgrade-dialog';
 import { DowngradeDialog } from './downgrade-dialog';
 import type { Plan, Subscription } from '@/types';
@@ -140,7 +141,7 @@ export function PlanComparison({
                   <div className="mt-8 text-center">
                     <div className="flex items-baseline justify-center gap-1">
                       <span className="text-4xl font-black tracking-tight text-slate-900">
-                        {monthlyPrice > 0 ? `৳${monthlyPrice.toLocaleString()}` : 'Free'}
+                        {monthlyPrice > 0 ? formatCurrency(monthlyPrice) : 'Free'}
                       </span>
                       <span className="text-sm text-slate-500">/month</span>
                     </div>

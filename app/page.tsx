@@ -7,7 +7,7 @@ import {
   MARKETING_LOCALE_COOKIE,
   type MarketingLocale,
 } from '@/components/marketing/marketing-copy';
-import { createServiceClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
 
 export default async function Home() {
   const cookieStore = await cookies();
@@ -15,7 +15,7 @@ export default async function Home() {
   const initialLocale: MarketingLocale =
     savedLocale === 'bn' || savedLocale === 'en' ? savedLocale : 'en';
 
-  const { data: activePlans, error } = await createServiceClient()
+  const { data: activePlans, error } = await (await createClient())
     .from('plans')
     .select(
       'id, name, description, price_monthly, product_limit, archived_product_limit, order_limit, storage_limit_bytes, features',

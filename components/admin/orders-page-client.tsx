@@ -17,6 +17,7 @@ interface OrdersPageClientProps {
   initialTotalPages: number;
   orderUsed?: number;
   orderLimit?: number;
+  tenantCurrency: string;
 }
 
 export function OrdersPageClient({
@@ -26,6 +27,7 @@ export function OrdersPageClient({
   initialTotalPages,
   orderUsed,
   orderLimit,
+  tenantCurrency,
 }: OrdersPageClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -82,6 +84,7 @@ export function OrdersPageClient({
         <OrderTable
           orders={initialOrders}
           onViewOrder={handleViewOrder}
+          tenantCurrency={tenantCurrency}
         />
       )}
 
@@ -125,7 +128,7 @@ export function OrdersPageClient({
       )}
 
       {/* Order View Drawer */}
-      <OrderViewDrawer order={selectedOrder} onClose={handleCloseDrawer} />
+      <OrderViewDrawer order={selectedOrder} onClose={handleCloseDrawer} tenantCurrency={tenantCurrency} />
     </div>
   );
 }

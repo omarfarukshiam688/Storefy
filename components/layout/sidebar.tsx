@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Package,
   Settings,
+  Truck,
   X,
   ChevronRight,
   Sparkles,
@@ -45,6 +46,7 @@ const navItems = [
 
 const adminNavItems = [
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
+  { href: '/dashboard/settings/delivery', label: 'Delivery', icon: Truck },
   { href: '/dashboard/team', label: 'Team', icon: UserPlus },
   { href: '/dashboard/reviews', label: 'Reviews', icon: MessageSquare },
 ];

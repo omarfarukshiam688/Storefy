@@ -3,23 +3,27 @@
 import * as React from 'react';
 import { Store } from 'lucide-react';
 import type { Tenant } from '@/types';
+import type { StorefrontThemeConfig } from '@/lib/storefront/themes';
 
 interface StoreFooterProps {
   tenant: Tenant;
   logoUrl: string | null;
+  contact?: StorefrontThemeConfig['contact'];
+  footerDescription?: string;
+  themeId?: StorefrontThemeConfig['theme_id'];
 }
 
-export function StoreFooter({ tenant, logoUrl }: StoreFooterProps) {
+export function StoreFooter({ tenant, logoUrl, contact, footerDescription, themeId }: StoreFooterProps) {
   const settings = tenant.settings as Record<string, unknown> | null;
-  const description = settings?.description as string | undefined;
-  const contactEmail = settings?.contact_email as string | undefined;
-  const contactPhone = settings?.contact_phone as string | undefined;
-  const address = settings?.address as string | undefined;
+  const description = footerDescription ?? (settings?.description as string | undefined);
+  const contactEmail = contact?.email ?? (settings?.contact_email as string | undefined);
+  const contactPhone = contact?.phone ?? (settings?.contact_phone as string | undefined);
+  const address = contact?.address ?? (settings?.address as string | undefined);
 
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-slate-200/70 bg-slate-50/80">
+    <footer data-store-theme={themeId} className={`border-t border-slate-200/70 ${themeId === 'paper-trail' ? 'bg-[#f7f0dd]' : themeId === 'circuit-lab' ? 'bg-[#eaf2ff]' : 'bg-slate-50/80'}`}>
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
           <div className="lg:pr-8">
