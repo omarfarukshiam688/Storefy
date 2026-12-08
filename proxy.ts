@@ -36,7 +36,24 @@ function isTrustedHost(host: string): boolean {
     return false;
   }
 
-  return normalized === trustedHost;
+  // Existing: match against NEXT_PUBLIC_SITE_URL
+  if (normalized === trustedHost) {
+    return true;
+  }
+
+  // New: match against RENDER_SERVICE_HOSTNAME when HOSTING_PROVIDER=render.
+  // This allows the Render platform hostname to be recognized as a trusted
+  // platform domain, routing /s/[slug] requests to the platform branch
+  // instead of the custom-domain branch.
+  const hostingProvider = process.env.HOSTING_PROVIDER;
+  const renderServiceHostname = process.env.RENDER_SERVICE_HOSTNAME;
+  if (hostingProvider === "render" && renderServiceHostname) {
+    if (normalized === normalizeHostname(renderServiceHostname)) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 function isStorefrontPath(path: string): boolean {
