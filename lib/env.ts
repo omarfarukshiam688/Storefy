@@ -28,6 +28,10 @@ const serverSchema = z.object({
   INTERNAL_DOWNGRADE_SECRET: z.string().optional(),
   INFRA_RECONCILIATION_SECRET: z.string().optional(),
   LEGAL_CONTACT_EMAIL: z.string().optional(),
+  HOSTING_PROVIDER: z.enum(["mock", "render"]).optional().default("mock"),
+  RENDER_API_KEY: z.string().optional(),
+  RENDER_SERVICE_ID: z.string().optional(),
+  RENDER_SERVICE_HOSTNAME: z.string().optional(),
 }).superRefine((data, ctx) => {
   if (data.EMAIL_PROVIDER === "resend") {
     if (!data.EMAIL_API_KEY) {
@@ -35,6 +39,17 @@ const serverSchema = z.object({
     }
     if (!data.EMAIL_FROM) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["EMAIL_FROM"], message: "EMAIL_FROM is required when EMAIL_PROVIDER=resend" });
+    }
+  }
+  if (data.HOSTING_PROVIDER === "render") {
+    if (!data.RENDER_API_KEY) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["RENDER_API_KEY"], message: "RENDER_API_KEY is required when HOSTING_PROVIDER=render" });
+    }
+    if (!data.RENDER_SERVICE_ID) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["RENDER_SERVICE_ID"], message: "RENDER_SERVICE_ID is required when HOSTING_PROVIDER=render" });
+    }
+    if (!data.RENDER_SERVICE_HOSTNAME) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["RENDER_SERVICE_HOSTNAME"], message: "RENDER_SERVICE_HOSTNAME is required when HOSTING_PROVIDER=render" });
     }
   }
 });

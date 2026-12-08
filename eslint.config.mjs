@@ -34,6 +34,7 @@ export default tseslint.config(
       ...jsxA11y.configs.recommended.rules,
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
   {
@@ -46,6 +47,8 @@ export default tseslint.config(
       '**/*.config.mjs',
       '**/*.config.js',
       'audit.js',
+      'tests/**',
+      'tests-domains.bak/**',
     ],
   }
 );

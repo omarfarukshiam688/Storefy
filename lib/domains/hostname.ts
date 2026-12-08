@@ -1,25 +1,47 @@
-const HOSTNAME_REGEX = /^(?=.{1,253}$)(?!-)(?:[a-z0-9-]{1,63}\.)*[a-z0-9-]{1,63}$/;
+const HOSTNAME_REGEX = /^(?=.{1,253}$)(?!-)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+const RESERVED_HOSTNAMES = new Set([
+  "localhost",
+  "localhost.localdomain",
+  "broadcasthost",
+  "local",
+  "internal",
+  "test",
+  "example",
+  "invalid",
+]);
+
+const STOREFY_PLATFORM_DOMAINS = new Set([
+  "storefy.io",
+  "storefy.com",
+  "app.storefy.io",
+  "dashboard.storefy.io",
+  "api.storefy.io",
+]);
 
 export function normalizeHostname(input: string): string {
-  let value = String(input ?? "").trim().toLowerCase();
+  if (input == null) return "";
+  let value = String(input).trim().toLowerCase();
   if (value.endsWith(".")) value = value.slice(0, -1);
-  // punycode/IDNA: rely on URL/URLSearchParams? Use toASCII if available
-  try {
-    if (typeof (URL as any).canParse === "function") {
-      // no-op; keep simple
-    }
-  } catch {
-    // ignore
-  }
   return value;
 }
 
 export function isValidHostname(hostname: string): boolean {
+  // Reject URLs, paths, query strings, fragments, ports BEFORE normalization
+  const raw = String(hostname ?? "").trim();
+  if (!raw) return false;
+  if (raw.includes("://") || raw.includes("/") || raw.includes("?") || raw.includes("#")) return false;
+  if (raw.includes(":") && !raw.startsWith("[")) return false; // Port (but allow IPv6)
+  
   const h = normalizeHostname(hostname);
   if (!h) return false;
-  if (h === "localhost") return false;
+  if (RESERVED_HOSTNAMES.has(h)) return false;
+  if (STOREFY_PLATFORM_DOMAINS.has(h)) return false;
+  // Check if it's a subdomain of Storefy platform domains
+  for (const platformDomain of STOREFY_PLATFORM_DOMAINS) {
+    if (h.endsWith(`.${platformDomain}`)) return false;
+  }
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return false;
-  if (h.includes("://") || h.includes("/") || h.includes("?") || h.includes("#") || h.includes(":")) return false;
   return HOSTNAME_REGEX.test(h);
 }
 
@@ -36,4 +58,13 @@ export function classifyHostname(hostname: string): "apex" | "www" | null {
 
 export function isSupportedCustomHostname(hostname: string): boolean {
   return classifyHostname(hostname) !== null;
+}
+
+export function getVerificationRecordName(hostname: string): string {
+  const normalized = normalizeHostname(hostname);
+  return `_storefy-verification.${normalized}`;
+}
+
+export function getVerificationRecordValue(challenge: string): string {
+  return challenge;
 }

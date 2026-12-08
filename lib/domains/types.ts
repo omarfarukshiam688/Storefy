@@ -22,6 +22,7 @@ export interface TenantDomain {
   connected_at: string | null;
   ssl_ready_at: string | null;
   removed_at: string | null;
+  provider_reference: string | null;
   created_at: string;
   updated_at: string;
 }
