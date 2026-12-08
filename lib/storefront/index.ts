@@ -29,9 +29,35 @@ export async function getTenantBySlug(slug: string): Promise<Tenant | null> {
     .eq('is_active', true)
     .maybeSingle();
 
-  if (error || !data) {
+  if (error) {
+    // Log Supabase query error - only safe fields (code, message, details, hint).
+    // Never log URL, keys, env vars, auth headers, or tenant secrets.
+    console.error(
+      'getTenantBySlug: Supabase query error',
+      {
+        errorCode: error.code,
+        errorMessage: error.message,
+        errorDetails: error.details,
+        errorHint: error.hint,
+      }
+    );
     return null;
   }
+
+  if (!data) {
+    // No matching row found — tenant not found for this slug.
+    console.info(
+      'getTenantBySlug: No matching tenant found',
+      { status: 'not_found' }
+    );
+    return null;
+  }
+
+  // Matching tenant found.
+  console.info(
+    'getTenantBySlug: Tenant found',
+    { tenantId: data.id }
+  );
 
   return data as Tenant;
 }
