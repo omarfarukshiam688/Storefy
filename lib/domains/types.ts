@@ -4,6 +4,7 @@ export type OwnershipStatus = "pending" | "verified" | "failed" | "expired";
 export type ConnectionStatus = "pending" | "connected" | "failed" | "disabled" | "removed";
 export type DnsStatus = "pending" | "valid" | "invalid" | "unknown";
 export type SslStatus = "pending" | "ready" | "failed";
+export type ProvisioningStatus = "not_started" | "in_progress" | "provisioned" | "retryable_failure" | "unknown_outcome" | "reconciliation_required";
 
 export interface TenantDomain {
   id: string;
@@ -25,6 +26,14 @@ export interface TenantDomain {
   provider_reference: string | null;
   created_at: string;
   updated_at: string;
+  provisioning_status: ProvisioningStatus;
+  provisioning_claim_id: string | null;
+  provisioning_fence_token: number;
+  provisioning_claim_expires_at: string | null;
+  provisioning_started_at: string | null;
+  provisioning_completed_at: string | null;
+  provisioning_error: string | null;
+  provisioning_retry_count: number;
 }
 
 export interface DnsRecord {
@@ -32,6 +41,11 @@ export interface DnsRecord {
   name: string;
   value: string;
   ttl?: number;
+}
+
+export interface ProviderDomain {
+  id: string;
+  name: string;
 }
 
 export interface ProviderDomainStatus {

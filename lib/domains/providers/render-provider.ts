@@ -1,4 +1,5 @@
 import type { DnsRecord, ProviderDomainStatus } from "../types";
+import type { HostingProviderAdapter } from "../provider";
 import { validateServerEnv } from "@/lib/env";
 
 const RENDER_API_BASE = "https://api.render.com/v1";
@@ -21,14 +22,120 @@ interface RenderErrorResponse {
   code?: string;
 }
 
-class RenderApiError extends Error {
-  status?: number;
-  code?: string;
-  constructor(message: string, status?: number, code?: string) {
-    super(message);
-    this.name = "RenderApiError";
-    this.status = status;
-    this.code = code;
+/**
+ * Provider error categories for structured error handling.
+ * - definitive: Provider confirms no resource was created (safe to retry).
+ * - conflict: Resource may already exist (requires reconciliation).
+ * - unknown: Uncertain outcome (timeout, 5xx, network, malformed success).
+ */
+export type ProviderErrorCategory = "definitive" | "conflict" | "unknown";
+
+export interface ProviderErrorInfo {
+  category: ProviderErrorCategory;
+  statusCode: number | null;
+  message: string;
+  providerResponseCode?: string;
+}
+
+/**
+ * Structured provider error with classification for safe retry decisions.
+ * Never includes secrets, API keys, or authorization headers.
+ */
+export class ProviderError extends Error {
+  readonly category: ProviderErrorCategory;
+  readonly statusCode: number | null;
+  readonly providerResponseCode?: string;
+
+  constructor(info: ProviderErrorInfo) {
+    super(info.message);
+    this.name = "ProviderError";
+    this.category = info.category;
+    this.statusCode = info.statusCode;
+    this.providerResponseCode = info.providerResponseCode;
+  }
+
+  static fromRenderResponse(status: number, message: string, code?: string): ProviderError {
+    const category = classifyRenderStatus(status);
+    return new ProviderError({
+      category,
+      statusCode: status,
+      message,
+      providerResponseCode: code,
+    });
+  }
+
+  static fromUnknown(message: string): ProviderError {
+    return new ProviderError({
+      category: "unknown",
+      statusCode: null,
+      message,
+    });
+  }
+
+  static fromTimeout(message = "Provider request timeout"): ProviderError {
+    return new ProviderError({
+      category: "unknown",
+      statusCode: 408,
+      message,
+    });
+  }
+
+  static fromNetwork(message: string): ProviderError {
+    return new ProviderError({
+      category: "unknown",
+      statusCode: null,
+      message,
+    });
+  }
+
+  isDefinitive(): boolean {
+    return this.category === "definitive";
+  }
+
+  isConflict(): boolean {
+    return this.category === "conflict";
+  }
+
+  isUnknown(): boolean {
+    return this.category === "unknown";
+  }
+}
+
+/**
+ * Classify Render HTTP status into error categories.
+ * Conservative defaults: WITHOUT authoritative Render API documentation confirming
+ * that a specific status guarantees no resource was created, ALL statuses are
+ * classified as "unknown" (requiring reconciliation) or "conflict" (resource may exist).
+ * 
+ * General REST conventions are NOT sufficient for safety.
+ * If Render API documentation becomes available, update with authoritative guarantees.
+ * 
+ * Current conservative classification:
+ * - 400, 401, 403, 404: unknown (cannot prove no resource created)
+ * - 409, 422: conflict (resource may already exist)
+ * - 429: unknown (rate limited, resource may have been created)
+ * - 408, 5xx: unknown (uncertain outcome)
+ */
+function classifyRenderStatus(status: number): ProviderErrorCategory {
+  switch (status) {
+    case 400: // Bad Request - cannot guarantee no resource created without provider docs
+    case 401: // Unauthorized - cannot guarantee no resource created without provider docs
+    case 403: // Forbidden - cannot guarantee no resource created without provider docs
+    case 404: // Not Found - cannot guarantee no resource created without provider docs
+      return "unknown";
+    case 409: // Conflict - resource may already exist
+      return "conflict";
+    case 422: // Unprocessable Entity - may be "already exists" or validation
+      return "conflict";
+    case 429: // Too Many Requests - rate limited, resource may have been created
+    case 408: // Request Timeout - uncertain outcome
+    case 500: // Internal Server Error
+    case 502: // Bad Gateway
+    case 503: // Service Unavailable
+    case 504: // Gateway Timeout
+      return "unknown";
+    default:
+      return "unknown";
   }
 }
 
@@ -66,13 +173,15 @@ async function renderFetch<T>(path: string, options: RequestInit = {}): Promise<
 
     if (!response.ok) {
       let errorMessage = `Render API error: ${response.status}`;
+      let providerCode: string | undefined;
       try {
         const errorData = await response.json() as RenderErrorResponse;
         errorMessage = errorData.message || errorMessage;
+        providerCode = errorData.code;
       } catch {
         // Ignore JSON parse errors, use default error message
       }
-      throw new RenderApiError(errorMessage, response.status);
+      throw ProviderError.fromRenderResponse(response.status, errorMessage, providerCode);
     }
 
     if (response.status === 204) {
@@ -82,18 +191,18 @@ async function renderFetch<T>(path: string, options: RequestInit = {}): Promise<
     return await response.json() as T;
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
-      throw new RenderApiError("Render API request timeout", 408);
+      throw ProviderError.fromTimeout();
     }
-    if (error instanceof RenderApiError) {
+    if (error instanceof ProviderError) {
       throw error;
     }
-    throw new RenderApiError(error instanceof Error ? error.message : "Unknown error");
+    throw ProviderError.fromNetwork(error instanceof Error ? error.message : "Unknown error");
   } finally {
     clearTimeout(timeoutId);
   }
 }
 
-export class RenderHostingProviderAdapter {
+export class RenderHostingProviderAdapter implements HostingProviderAdapter {
   private serviceId: string;
   private serviceHostname: string;
 
@@ -175,7 +284,7 @@ export class RenderHostingProviderAdapter {
         error: domain.status === "failed" ? "Domain configuration failed" : undefined,
       };
     } catch (error) {
-      if (error instanceof RenderApiError && error.status === 404) {
+      if (error instanceof ProviderError && error.statusCode === 404) {
         return { configured: false, dnsValid: false, sslReady: false, providerReference: null, error: "Domain not found on provider" };
       }
       throw error;
@@ -190,7 +299,7 @@ export class RenderHostingProviderAdapter {
         error: domain.sslStatus === "failed" ? "SSL provisioning failed" : undefined,
       };
     } catch (error) {
-      if (error instanceof RenderApiError && error.status === 404) {
+      if (error instanceof ProviderError && error.statusCode === 404) {
         return { ready: false, error: "Domain not found on provider" };
       }
       throw error;

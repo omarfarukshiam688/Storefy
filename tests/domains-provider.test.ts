@@ -39,6 +39,7 @@ describe("Provider selection", () => {
       getRequiredDnsRecords: vi.fn(),
       checkDomainConfig: vi.fn(),
       checkSsl: vi.fn(),
+      listDomains: vi.fn(),
     };
     vi.mocked(validateServerEnv).mockReturnValue({
       HOSTING_PROVIDER: "render",
@@ -93,37 +94,129 @@ describe("MockHostingProviderAdapterImpl", () => {
     adapter = new MockHostingProviderAdapterImpl();
   });
 
-  it("addDomain returns mock provider reference", async () => {
+  afterEach(() => {
+    adapter.resetMockRegistry();
+  });
+
+  it("addDomain returns mock provider reference and DNS records", async () => {
     const result = await adapter.addDomain("example.com");
     expect(result.providerReference).toBe("mock:example.com");
-    expect(result.requiredDnsRecords).toEqual([]);
+    expect(result.requiredDnsRecords).toEqual([
+      { type: "A", name: "@", value: "216.24.57.1", ttl: 3600 },
+    ]);
   });
 
-  it("removeDomain does not throw", async () => {
-    await expect(adapter.removeDomain("mock:example.com")).resolves.toBeUndefined();
-  });
-
-  it("getRequiredDnsRecords returns default CNAME records", async () => {
-    const records = await adapter.getRequiredDnsRecords("example.com");
-    expect(records).toEqual([
-      { type: "CNAME", name: "@", value: "cname.storefy.io", ttl: 3600 },
+  it("addDomain returns CNAME for www subdomain", async () => {
+    const result = await adapter.addDomain("www.example.com");
+    expect(result.providerReference).toBe("mock:www.example.com");
+    expect(result.requiredDnsRecords).toEqual([
       { type: "CNAME", name: "www", value: "cname.storefy.io", ttl: 3600 },
     ]);
   });
 
-  it("checkDomainConfig returns not configured", async () => {
+  it("addDomain throws 409 conflict when domain already exists", async () => {
+    await adapter.addDomain("example.com");
+    await expect(adapter.addDomain("example.com")).rejects.toMatchObject({
+      statusCode: 409,
+    });
+  });
+
+  it("removeDomain removes the resource from registry", async () => {
+    await adapter.addDomain("example.com");
+    await adapter.removeDomain("mock:example.com");
+    const domains = await adapter.listDomains();
+    expect(domains).toHaveLength(0);
+  });
+
+  it("getRequiredDnsRecords returns records for registered domain", async () => {
+    await adapter.addDomain("example.com");
+    const records = await adapter.getRequiredDnsRecords("example.com");
+    expect(records).toEqual([
+      { type: "A", name: "@", value: "216.24.57.1", ttl: 3600 },
+    ]);
+  });
+
+  it("getRequiredDnsRecords returns default records for unknown domain", async () => {
+    const records = await adapter.getRequiredDnsRecords("unknown.com");
+    expect(records).toEqual([
+      { type: "A", name: "@", value: "216.24.57.1", ttl: 3600 },
+    ]);
+  });
+
+  it("checkDomainConfig returns configured for registered domain", async () => {
+    await adapter.addDomain("example.com");
     const status = await adapter.checkDomainConfig("mock:example.com");
+    expect(status).toEqual({
+      configured: true,
+      dnsValid: true,
+      sslReady: true,
+      providerReference: "mock:example.com",
+      error: undefined,
+    });
+  });
+
+  it("checkDomainConfig returns not found for unknown domain", async () => {
+    const status = await adapter.checkDomainConfig("mock:unknown.com");
     expect(status).toEqual({
       configured: false,
       dnsValid: false,
       sslReady: false,
       providerReference: null,
-      error: "Provider not configured",
+      error: "Domain not found on provider",
     });
   });
 
-  it("checkSsl returns not ready", async () => {
+  it("checkSsl returns ready for registered domain", async () => {
+    await adapter.addDomain("example.com");
     const ssl = await adapter.checkSsl("mock:example.com");
-    expect(ssl).toEqual({ ready: false, error: "Provider not configured" });
+    expect(ssl).toEqual({ ready: true, error: undefined });
+  });
+
+  it("listDomains returns registered resources", async () => {
+    await adapter.addDomain("example.com");
+    await adapter.addDomain("www.example.com");
+    const domains = await adapter.listDomains();
+    expect(domains).toHaveLength(2);
+    expect(domains.map(d => d.name).sort()).toEqual(["example.com", "www.example.com"]);
+  });
+
+  it("listDomains returns empty array when no resources", async () => {
+    const domains = await adapter.listDomains();
+    expect(domains).toEqual([]);
+  });
+
+  it("resetMockRegistry clears all resources", async () => {
+    await adapter.addDomain("example.com");
+    adapter.resetMockRegistry();
+    const domains = await adapter.listDomains();
+    expect(domains).toEqual([]);
+  });
+
+  it("seedMockResource pre-populates registry for reconciliation testing", async () => {
+    adapter.seedMockResource({
+      id: "mock:existing.com",
+      name: "existing.com",
+      domainType: "apex",
+      status: "active",
+      verificationStatus: "verified",
+      sslStatus: "active",
+    });
+    const domains = await adapter.listDomains();
+    expect(domains).toHaveLength(1);
+    expect(domains[0].name).toBe("existing.com");
+  });
+
+  it("removeMockResource removes seeded resource", async () => {
+    adapter.seedMockResource({
+      id: "mock:existing.com",
+      name: "existing.com",
+      domainType: "apex",
+      status: "active",
+      verificationStatus: "verified",
+      sslStatus: "active",
+    });
+    adapter.removeMockResource("existing.com");
+    const domains = await adapter.listDomains();
+    expect(domains).toHaveLength(0);
   });
 });

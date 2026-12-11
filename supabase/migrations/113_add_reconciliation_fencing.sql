@@ -1,0 +1,14 @@
+-- Migration 113: Add reconciliation fencing support using shared provisioning_fence_token
+--
+-- The reconciliation_fence_token column is intentionally NOT added here.
+-- Instead, provisioning_fence_token (from migration 109) is used as a SHARED
+-- fence token for both provisioning and reconciliation flows. This prevents
+-- cross-flow races where a provisioning attempt and reconciliation attempt
+-- could both claim ownership of the same domain using separate tokens.
+--
+-- No schema changes needed - provisioning_fence_token already exists from
+-- migration 109 and is used by both flows.
+--
+-- Source only; NOT executed against live database by this task.
+
+-- End of migration 113 (source only, not applied)

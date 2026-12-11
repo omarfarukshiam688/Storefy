@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireTenantAdmin } from "@/lib/auth/tenant";
 import { handleAuthError } from "@/lib/auth/errors";
-import { verifyOwnership } from "@/lib/domains/service";
+import { verifyOwnership, provisionDomain } from "@/lib/domains/service";
 import { validateDomainId } from "@/lib/domains/validation";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ tenantId: string; domainId: string }> }) {
@@ -15,6 +15,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ten
       return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(rl.retryAfter) } });
     }
     const result = await verifyOwnership(tenantId, domainId);
+    
+    // If verification successful, trigger provisioning
+    if (result.status === "verified") {
+      const provisionResult = await provisionDomain(tenantId, domainId);
+      return NextResponse.json({ status: result.status, provisioning: provisionResult });
+    }
+    
     return NextResponse.json({ status: result.status });
   } catch (error) {
     const authResponse = handleAuthError(error);

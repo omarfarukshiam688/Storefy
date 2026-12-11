@@ -11,6 +11,8 @@ import {
   Truck,
   X,
   ChevronRight,
+  ChevronDown,
+  ExternalLink,
   Sparkles,
   LayoutGrid,
   ShoppingCart,
@@ -45,11 +47,106 @@ const navItems = [
 ];
 
 const adminNavItems = [
-  { href: '/dashboard/settings', label: 'Settings', icon: Settings },
-  { href: '/dashboard/settings/delivery', label: 'Delivery', icon: Truck },
-  { href: '/dashboard/team', label: 'Team', icon: UserPlus },
-  { href: '/dashboard/reviews', label: 'Reviews', icon: MessageSquare },
+  {
+    href: '/dashboard/settings',
+    label: 'Settings',
+    icon: Settings,
+    children: [
+      { href: '/dashboard/settings/delivery', label: 'Delivery', icon: Truck },
+      { href: '/dashboard/settings/domains', label: 'Domains', icon: ExternalLink },
+      { href: '/dashboard/team', label: 'Team', icon: UserPlus },
+      { href: '/dashboard/reviews', label: 'Reviews', icon: MessageSquare },
+    ],
+  },
 ];
+
+interface SettingsNavItemProps {
+  pathname: string;
+  onNavigate?: () => void;
+}
+
+function SettingsNavItem({ pathname, onNavigate }: SettingsNavItemProps) {
+  const submenuId = React.useId();
+  const settingsRoute =
+    pathname.startsWith('/dashboard/settings') ||
+    pathname.startsWith('/dashboard/team') ||
+    pathname.startsWith('/dashboard/reviews');
+  const [expanded, setExpanded] = React.useState(settingsRoute);
+
+  const item = adminNavItems[0];
+  const isActiveRoute = (href: string) =>
+    href === '/dashboard'
+      ? pathname === '/dashboard'
+      : pathname === href || pathname.startsWith(`${href}/`);
+  const parentActive =
+    pathname.startsWith('/dashboard/settings') ||
+    pathname.startsWith('/dashboard/team') ||
+    pathname.startsWith('/dashboard/reviews');
+
+  return (
+    <div className="w-full">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={submenuId}
+        onClick={() => setExpanded((current) => !current)}
+        className={cn(
+          'group relative flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
+          parentActive
+            ? 'bg-violet-100/80 text-violet-700 shadow-[inset_0_0_0_1px_rgba(139,92,246,0.12)]'
+            : 'text-slate-600 hover:bg-violet-50 hover:text-slate-900'
+        )}
+      >
+        {parentActive && (
+          <span className="absolute left-0 top-3 h-7 w-1 rounded-r-full bg-violet-600" />
+        )}
+        <span
+          className={cn(
+            'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-colors',
+            parentActive
+              ? 'border-violet-200 bg-white text-violet-700'
+              : 'border-slate-200 bg-slate-50 text-slate-500 group-hover:border-violet-200 group-hover:text-violet-700'
+          )}
+        >
+          <item.icon className="h-4 w-4" />
+        </span>
+        <span>{item.label}</span>
+        {expanded ? (
+          <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-80" />
+        ) : (
+          <ChevronRight className="ml-auto h-4 w-4 shrink-0 opacity-80" />
+        )}
+      </button>
+
+      {expanded && (
+        <div
+          id={submenuId}
+          className="mt-1 flex w-full flex-col space-y-1"
+        >
+          {item.children.map((child) => {
+            const childActive = isActiveRoute(child.href);
+            return (
+              <Link
+                key={child.href}
+                href={child.href}
+                onClick={onNavigate}
+                className={cn(
+                  'flex w-full items-center gap-3 rounded-xl py-2 pl-11 pr-3 text-sm transition-colors',
+                  childActive
+                    ? 'bg-violet-100/80 font-medium text-violet-700'
+                    : 'text-slate-600 hover:bg-violet-50 hover:text-violet-700'
+                )}
+              >
+                <child.icon className="h-4 w-4 shrink-0" />
+                <span>{child.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function NavContent({
   profileName,
@@ -95,7 +192,7 @@ function NavContent({
               href={item.href}
               onClick={onNavigate}
               className={cn(
-                'group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
+                'flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
                 active
                   ? 'bg-violet-100/80 text-violet-700 shadow-[inset_0_0_0_1px_rgba(139,92,246,0.12)]'
                   : 'text-slate-600 hover:bg-violet-50 hover:text-slate-900'
@@ -122,40 +219,7 @@ function NavContent({
           );
         })}
         {role === 'tenant_admin' &&
-          adminNavItems.map((item) => {
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onNavigate}
-                className={cn(
-                  'group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
-                  active
-                    ? 'bg-violet-100/80 text-violet-700 shadow-[inset_0_0_0_1px_rgba(139,92,246,0.12)]'
-                    : 'text-slate-600 hover:bg-violet-50 hover:text-slate-900'
-                )}
-              >
-                {active && (
-                  <span className="absolute left-0 top-3 h-7 w-1 rounded-r-full bg-violet-600" />
-                )}
-                <div
-                  className={cn(
-                    'flex h-8 w-8 items-center justify-center rounded-xl border transition-colors',
-                    active
-                      ? 'border-violet-200 bg-white text-violet-700'
-                      : 'border-slate-200 bg-slate-50 text-slate-500 group-hover:border-violet-200 group-hover:text-violet-700'
-                  )}
-                >
-                  <item.icon className="h-4 w-4" />
-                </div>
-                <span>{item.label}</span>
-                {active && (
-                  <ChevronRight className="ml-auto h-4 w-4 opacity-80" />
-                )}
-              </Link>
-            );
-          })}
+          <SettingsNavItem key={pathname} pathname={pathname} onNavigate={onNavigate} />}
       </nav>
 
       <div className="border-t border-violet-100/80 p-3">
@@ -279,36 +343,11 @@ export function Sidebar({
             );
           })}
           {role === 'tenant_admin' &&
-            adminNavItems.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href !== '/dashboard' && pathname.startsWith(item.href));
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    'flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
-                    isActive
-                      ? 'bg-violet-100/80 text-violet-700 shadow-[inset_0_0_0_1px_rgba(139,92,246,0.12)]'
-                      : 'text-slate-600 hover:bg-violet-50 hover:text-slate-900'
-                  )}
-                >
-                  <div
-                    className={cn(
-                      'flex h-8 w-8 items-center justify-center rounded-xl border',
-                      isActive
-                        ? 'border-violet-200 bg-white text-violet-700'
-                        : 'border-slate-200 bg-slate-50 text-slate-500'
-                    )}
-                  >
-                    <item.icon className="h-4 w-4" />
-                  </div>
-                  {item.label}
-                </Link>
-              );
-            })}
+            <SettingsNavItem
+              key={pathname}
+              pathname={pathname}
+              onNavigate={() => setOpen(false)}
+            />}
         </nav>
         <div className="border-t border-violet-100/80 p-3">
           <div className="flex items-center gap-3 rounded-2xl border border-violet-100 bg-white/80 p-3">
